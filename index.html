@@ -112,7 +112,7 @@ body:not(.play) :is(#hud,#board,#ctl){display:none}
   <p id="net">Create a game and send your friends the link, or join with a code.</p>
   <p class="help">Move: WASD/arrows or left thumb. Aim light: mouse or right thumb. Light off: F. Use goodie: Space. Steal a car: C.</p>
   <p class="help">Rounds last 1:30. Whoever is IT at the end loses. Goodies: smoke bomb (everything goes grey), EMP (all lights off for 5 s), turbo.</p>
-  <p class="help">Version 14</p>
+  <p class="help">Version 15</p>
 </div></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
@@ -288,7 +288,7 @@ function voiceSched(t0,t1,at){if(!playing)return;const S=gs+COUNT;
 function audioWake(){if(!AU.c||!musicOn)return;unlockIOS();if(AU.c.state!=='running')AU.c.resume().catch(()=>{})}
 setInterval(()=>{if(AU.c&&AU.c.state!=='running')audioWake()},700);
 for(const ev of ['pointerdown','touchend','keydown'])addEventListener(ev,()=>{if(AU.c&&AU.c.state!=='running')audioWake()},{passive:true});
-function tagFx(o,isMe){flash("Tag, you're it!",isMe);const m=$('msg'),sub=document.createElement('small');sub.textContent=isMe?'('+(myName||'You')+')':'('+o+')';m.append(sub);play('tag')}
+function tagFx(o,isMe){flash("Tag, you're it!",isMe);const m=$('msg'),sub=document.createElement('small');sub.textContent=isMe?'('+(myName||'You')+')':'('+o+')';m.append(sub);if(isMe)play('tag')}
 function roundResult(view){const it=view.find(e=>e.it),nm=e=>e===me?'You':e.name,cand=view.filter(e=>e!==it);
  const best=cand.length?Math.min(...cand.map(e=>e.tg)):0,win=cand.filter(e=>e.tg===best);
  lastRes={loser:it?nm(it):null,win:win.map(nm),meWon:win.includes(me),rows:view.map(e=>[nm(e),e.tg]).sort((a,b)=>a[1]-b[1])};
@@ -298,7 +298,7 @@ function roundResult(view){const it=view.find(e=>e.it),nm=e=>e===me?'You':e.name
  list.className='rl';list.textContent=lastRes.rows.map(r=>r[0]+': tagged '+r[1]+'×').join(' · ');
  b.id='rBtn';b.textContent=room?'Back to lobby':'Play again';b.hidden=true;b.onclick=()=>{if(room)backToLobby();else startGame(sharedNow())};
  rs.className='big';rs.replaceChildren(k,w,l,list,b);resT=performance.now();
- if(it){const ln=it===me?(myName||'you'):it.name;setTimeout(()=>{if(lastRes&&phase==='over'){play('lost');play('tag',AU.c&&AU.c.currentTime+1.25)}},1600)}}
+ if(it===me){setTimeout(()=>{if(lastRes&&phase==='over'){play('lost');play('tag',AU.c&&AU.c.currentTime+1.25)}},1600)}}
 let resT=0;
 function startGame(g){gs=g;re=g+COUNT+ROUND;lastRes=null;lastPhase='';newRound(Math.floor(g/1000)%1000000,re,fresh())}
 function roundTick(view,others){const now=sharedNow();
