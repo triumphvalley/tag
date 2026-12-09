@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de"><head>
+<html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Tag, You're It</title>
-<meta name="claude:search" content="Ein Multiplayer-Fangspiel von oben in einem stockdunklen, blockigen Labyrinth mit Räumen. Man sieht nur den eigenen Taschenlampenstrahl und die Strahlen der anderen; wer ES ist, fängt die anderen durch Berührung, in Runden von drei Minuten. Man sammelt Goodies wie Rauchbombe, EMP und Turbo und kann die Taschenlampe ausschalten. Ähnlich wie Tag, Hide and Seek oder ein Horror-Top-Down-Spiel.">
+<meta name="claude:search" content="A top-down multiplayer game of tag in a pitch-dark city at night. You only see your own flashlight beam and the beams of the others; whoever is IT tags the others by touch, in 90-second rounds. Grab goodies like smoke bomb, EMP and turbo, and switch your flashlight off. Like tag, hide and seek or a top-down horror game.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -83,34 +83,34 @@ body:not(.play) :is(#hud,#board,#ctl){display:none}
 .lrow{display:flex;justify-content:space-between;gap:12px}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="hud"><div id="role" class="pill">…</div><div id="time" class="pill">3:00</div><div id="mode" class="pill">Solo</div></div>
+<div id="hud"><div id="role" class="pill">…</div><div id="time" class="pill">1:30</div><div id="mode" class="pill">Solo</div></div>
 <ol id="board"></ol>
 <div id="msg"></div>
 <div id="res" class="off"></div>
-<button id="share" class="off">Code<small>Freunde einladen</small></button>
-<div id="ctl"><button id="bMus" aria-label="Musik an oder aus">♪</button><button id="bLight">Licht<small>F</small></button><button id="bItem" disabled>–<small>Leertaste</small></button></div>
+<button id="share" class="off">Code<small>Invite friends</small></button>
+<div id="ctl"><button id="bMus" aria-label="Music on or off">♪</button><button id="bLight">Light<small>F</small></button><button id="bItem" disabled>–<small>Space</small></button></div>
 <div id="lobby" class="ov off"><div class="card">
   <h2 class="lt">Lobby</h2>
   <p class="lc" id="lCode">----</p>
-  <button id="lShare" class="sec">Freunde einladen</button>
+  <button id="lShare" class="sec">Invite friends</button>
   <ul id="lList"></ul>
-  <button id="lStart">Spiel starten</button>
+  <button id="lStart">Start game</button>
   <p id="lInfo"></p>
-  <div class="lrow"><button id="lMus" class="link">Musik: an</button><button id="lLeave" class="link">Lobby verlassen</button></div>
+  <div class="lrow"><button id="lMus" class="link">Music: on</button><button id="lLeave" class="link">Leave lobby</button></div>
 </div></div>
 <div id="start" class="ov"><div class="card">
   <h1>Tag,<br><span>You're It</span></h1>
-  <p class="sub">Eine Stadt bei Nacht. Stockdunkel. Nur Taschenlampen.</p>
-  <label for="nm">Dein Name</label>
+  <p class="sub">A city at night. Pitch dark. Only flashlights.</p>
+  <label for="nm">Your name</label>
   <input id="nm" maxlength="14" autocomplete="off" placeholder="Name">
-  <div id="sw" aria-label="Farbe"></div>
-  <button id="go">Lobby erstellen</button>
-  <div id="joinRow"><input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" aria-label="Spiel-Code"><button id="join">Beitreten</button></div>
-  <button id="solo" class="link">Allein gegen Bots üben</button>
-  <p id="net">Erstelle ein Spiel und schick deinen Freunden den Link, oder tritt mit einem Code bei.</p>
-  <p class="help">Bewegen: WASD/Pfeile oder linker Daumen. Leuchten: Maus oder rechter Daumen. Licht aus: F. Goodie benutzen: Leertaste.</p>
-  <p class="help">Runden dauern 1:30. Wer am Ende ES ist, verliert. Goodies: Rauchbombe (alles grau), EMP (alle Lampen 5 s aus), Turbo.</p>
-  <p class="help">Version 10</p>
+  <div id="sw" aria-label="Colour"></div>
+  <button id="go">Create lobby</button>
+  <div id="joinRow"><input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" aria-label="Game code"><button id="join">Join</button></div>
+  <button id="solo" class="link">Practice alone against bots</button>
+  <p id="net">Create a game and send your friends the link, or join with a code.</p>
+  <p class="help">Move: WASD/arrows or left thumb. Aim light: mouse or right thumb. Light off: F. Use goodie: Space.</p>
+  <p class="help">Rounds last 1:30. Whoever is IT at the end loses. Goodies: smoke bomb (everything goes grey), EMP (all lights off for 5 s), turbo.</p>
+  <p class="help">Version 11</p>
 </div></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
@@ -118,7 +118,7 @@ body:not(.play) :is(#hud,#board,#ctl){display:none}
 const T=48,R=14,FOV=0.95,RANGE=T*7.5,SPD=175,RAYS=56,ROUND=90000,COUNT=5000,RESPAWN=25000;
 const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
 const COLS=['#4fc3f7','#81c784','#ffb74d','#ba68c8','#f06292','#4db6ac','#e8e8e8','#ffd54f'];
-const ITEMS={smoke:{n:'Rauch',c:'#d0d0d0'},emp:{n:'EMP',c:'#59c3ff'},speed:{n:'Turbo',c:'#b6ff5c'}};
+const ITEMS={smoke:{n:'Smoke',c:'#d0d0d0'},emp:{n:'EMP',c:'#59c3ff'},speed:{n:'Turbo',c:'#b6ff5c'}};
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const dk=document.createElement('canvas'),dc=dk.getContext('2d');
 const $=id=>document.getElementById(id);
@@ -234,14 +234,14 @@ function voiceTick(now){if(!playing)return;let k=null,s=0,d=0;
  else if(phase==='play'){d=re-now;s=Math.ceil(d/1000);if(s>=1&&s<=3)k='e'+s}
  if(k&&k!==lastSay){lastSay=k;if(s*1000-d<350)say(NUMW[s]+(k[0]==='e'?'!':''),1,k[0]==='e'?{rate:.85,pitch:.4}:null)}}
 function tagFx(o,isMe){flash("Tag, you're it!",isMe);const m=$('msg'),sub=document.createElement('small');sub.textContent=isMe?'('+(myName||'You')+')':'('+o+')';m.append(sub);say("Tag, you're it!",1,{rate:.95,pitch:.5})}
-function roundResult(view){const it=view.find(e=>e.it),nm=e=>e===me?'Du':e.name,cand=view.filter(e=>e!==it);
+function roundResult(view){const it=view.find(e=>e.it),nm=e=>e===me?'You':e.name,cand=view.filter(e=>e!==it);
  const best=cand.length?Math.min(...cand.map(e=>e.tg)):0,win=cand.filter(e=>e.tg===best);
  lastRes={loser:it?nm(it):null,win:win.map(nm),meWon:win.includes(me),rows:view.map(e=>[nm(e),e.tg]).sort((a,b)=>a[1]-b[1])};
  const rs=$('res'),k=document.createElement('p'),w=document.createElement('div'),l=document.createElement('p'),list=document.createElement('p'),b=document.createElement('button');
- k.className='rk';k.textContent=lastRes.meWon?'Du hast gewonnen!':'Gewinner';w.className='rw';w.textContent=lastRes.win.length?lastRes.win.join(' & '):'–';
- l.className='lose';l.textContent=lastRes.loser?(lastRes.loser==='Du'?'Du warst am Ende ES – verloren.':lastRes.loser+' war am Ende ES – verloren.'):'';
- list.className='rl';list.textContent=lastRes.rows.map(r=>r[0]+': '+r[1]+'× gefangen').join(' · ');
- b.id='rBtn';b.textContent=room?'Zurück in die Lobby':'Nochmal spielen';b.hidden=true;b.onclick=()=>{if(room)backToLobby();else startGame(sharedNow())};
+ k.className='rk';k.textContent=lastRes.meWon?'You won!':'Winner';w.className='rw';w.textContent=lastRes.win.length?lastRes.win.join(' & '):'–';
+ l.className='lose';l.textContent=lastRes.loser?(lastRes.loser==='You'?'You were IT at the end – you lose.':lastRes.loser+' was IT at the end – lost.'):'';
+ list.className='rl';list.textContent=lastRes.rows.map(r=>r[0]+': tagged '+r[1]+'×').join(' · ');
+ b.id='rBtn';b.textContent=room?'Back to lobby':'Play again';b.hidden=true;b.onclick=()=>{if(room)backToLobby();else startGame(sharedNow())};
  rs.className='big';rs.replaceChildren(k,w,l,list,b);resT=performance.now();
  if(it){const ln=it===me?(myName||'you'):it.name;setTimeout(()=>{if(lastRes&&phase==='over')say('You lost, '+ln+'. Tag, you\'re it!',1,{rate:.85,pitch:.45})},1600)}}
 let resT=0;
@@ -266,7 +266,7 @@ function useItem(){if(!item||!playing)return;const k=item;item=null;updItem();
  const f={k:k==='smoke'?'s':'e',x:+(me.x/T).toFixed(2),y:+(me.y/T).toFixed(2),t:sharedNow()};
  me.fx.push(f);if(me.fx.length>4)me.fx.shift();seenFx.add('me:'+f.t);startFx(f.k,me.x,me.y);
  if(f.k==='e')flash('EMP!',false)}
-function toggleLight(){if(!me)return;me.lo=!me.lo;$('bLight').classList.toggle('off',!me.lo);$('bLight').firstChild.textContent=me.lo?'Licht':'Aus';sfx('click')}
+function toggleLight(){if(!me)return;me.lo=!me.lo;$('bLight').classList.toggle('off',!me.lo);$('bLight').firstChild.textContent=me.lo?'Light':'Off';sfx('click')}
 function updItem(){const b=$('bItem');b.disabled=!item;b.classList.toggle('has',!!item);b.firstChild.textContent=item?ITEMS[item].n:'–';if(item)b.style.setProperty('--c',ITEMS[item].c)}
 
 /* ---------- Bots (nur wenn du allein bist) ---------- */
@@ -418,7 +418,7 @@ function sfx(k){const c=AU.c;if(!c)return;const t=c.currentTime;
  else if(k==='speed')tone(t,300,.35,'sawtooth',.12,null,1200);
  else if(k==='click')noise(t,.03,.4,3000,3);
  else if(k==='end'){for(const f of [220,261.6,329.6])tone(t,f,1.2,'triangle',.12)}}
-function setMusic(on){musicOn=on;try{localStorage.setItem('tag.mus',on?'1':'0')}catch(e){}$('bMus').style.opacity=on?1:.4;$('lMus').textContent='Musik: '+(on?'an':'aus');
+function setMusic(on){musicOn=on;try{localStorage.setItem('tag.mus',on?'1':'0')}catch(e){}$('bMus').style.opacity=on?1:.4;$('lMus').textContent='Music: '+(on?'on':'off');
  if(AU.c)AU.music.gain.value=on?.7:0;if(on&&(playing||inLobby))audioInit()}
 /* ---------- Eingabe ---------- */
 const keys={};let joy=null,aim=null,mouse=null,mouseT=0;
@@ -444,10 +444,10 @@ const num=(v,d=0)=>typeof v==='number'&&isFinite(v)?v:d;
 const cleanCol=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:'#cccccc';
 const arr=(v,n)=>Array.isArray(v)?v.slice(-n).filter(o=>o&&typeof o==='object'):[];
 function attachRoom(r){room=r;
- r.onConnection(c=>{const was=conn;conn=c;if(was&&!c&&playing)flash('Verbindung verloren',true)});
+ r.onConnection(c=>{const was=conn;conn=c;if(was&&!c&&playing)flash('Connection lost',true)});
  r.onPeers(ch=>{lobbyN=ch.peers.length;for(const p of ch.peers)if(p.sameTab)myPeer=p.peer;
   for(const p of [...ch.joined,...ch.updated]){if(p.sameTab)continue;const q=p.presence||{};if(typeof q.n!=='string')continue;
-   roster.set(p.peer,{n:q.n.slice(0,14)||'Gast',c:cleanCol(q.c),hs:q.hs===1,ph:q.ph==='g'?'g':'l',gs:num(q.gs),t:performance.now()})}
+   roster.set(p.peer,{n:q.n.slice(0,14)||'Guest',c:cleanCol(q.c),hs:q.hs===1,ph:q.ph==='g'?'g':'l',gs:num(q.gs),t:performance.now()})}
   for(const p of ch.left)roster.delete(p.peer);
   for(const p of [...ch.joined,...ch.updated]){if(p.sameTab||p.kind!=='viewer')continue;const q=p.presence||{};
    if(typeof q.x!=='number'){remotes.delete(p.peer);continue}
@@ -456,7 +456,7 @@ function attachRoom(r){room=r;
     tag:q.tag&&typeof q.tag.p==='string'?{p:q.tag.p,s:num(q.tag.s)}:null,tg:num(q.tg),fz:q.fz===1,lo:q.lo!==0,sp:q.sp===1,
     rd:Math.floor(num(q.rd)),re:num(q.re),got:arr(q.got,10).map(g=>({i:num(g.i,-1),t:num(g.t),r:num(g.r)})),
     fx:arr(q.fx,6).filter(f=>f.k==='s'||f.k==='e').map(f=>({k:f.k,x:num(f.x),y:num(f.y),t:num(f.t)})),
-    name:(typeof q.n==='string'?q.n:'Gast').slice(0,14)||'Gast',col:cleanCol(q.c)}}
+    name:(typeof q.n==='string'?q.n:'Guest').slice(0,14)||'Guest',col:cleanCol(q.c)}}
   for(const p of ch.left)remotes.delete(p.peer)})}
 /* Online-Raum: jedes Gerät verbindet sich gleichzeitig mit allen öffentlichen MQTT-Servern und sendet über alle.
    So reicht ein gemeinsamer Server, damit sich zwei Spieler sehen. Doppelte Nachrichten werden über eine Laufnummer aussortiert. */
@@ -495,7 +495,7 @@ async function netRoom(code){
 const fresh=()=>[...remotes.values()].filter(r=>performance.now()-r.t<7000);
 function netEvents(others){for(const r of others){const q=r.q;
  for(const g of q.got){if(g.r!==rd||g.i<0)continue;const k=r.peer+':'+g.i+':'+g.t;if(!seenGot.has(k)){seenGot.add(k);takenAt.set(g.i,performance.now())}}
- for(const f of q.fx){const k=r.peer+':'+f.t;if(!seenFx.has(k)){seenFx.add(k);if(Math.abs(sharedNow()-f.t)<8000){startFx(f.k,f.x*T,f.y*T);if(f.k==='e')flash(q.name+' zündet EMP!',false)}}}}}
+ for(const f of q.fx){const k=r.peer+':'+f.t;if(!seenFx.has(k)){seenFx.add(k);if(Math.abs(sharedNow()-f.t)<8000){startFx(f.k,f.x*T,f.y*T);if(f.k==='e')flash(q.name+' fired an EMP!',false)}}}}}
 let sendT=0,beatT=0,lastSent='';
 function send(dt){if(!room||!me||!playing)return;sendT-=dt;beatT-=dt;if(sendT>0)return;sendT=.066;
  const p={n:myName,c:myCol,x:+(me.x/T).toFixed(2),y:+(me.y/T).toFixed(2),vx:+(me.vx/T).toFixed(2),vy:+(me.vy/T).toFixed(2),a:+me.a.toFixed(2),
@@ -517,7 +517,7 @@ function mpLogic(dt,others){const n=others.length+1;
   if(Math.hypot(r.x-me.x,r.y-me.y)<2*R+5){me.tag={p:r.peer,s:me.s};me.tagT=1;sfx('tag');break}}
  const id=cur?(cur.me?'me':cur.peer):null;
  if(id!==lastIt){const was=lastIt;lastIt=id;const nm=id==='me'?null:cur&&cur.r?cur.r.q.name:null;
-  if(phase==='play'&&was!==null&&(id==='me'||nm))tagFx(nm,id==='me');else if(id==='me')flash('Du bist ES!',true);else if(nm)flash(nm+' ist ES',false)}}
+  if(phase==='play'&&was!==null&&(id==='me'||nm))tagFx(nm,id==='me');else if(id==='me')flash("You're IT!",true);else if(nm)flash(nm+' is IT',false)}}
 function soloLogic(){if(phase!=='play')return;const ents=[me,...bots],itE=ents.find(e=>e.it);if(!itE||itE.frz>0)return;
  for(const o of ents){if(o===itE||(o===itE.nb&&itE.nbT>0))continue;
   if(Math.hypot(o.x-itE.x,o.y-itE.y)<2*R+4){itE.it=false;o.it=true;o.frz=1.5;o.nb=itE;o.nbT=ents.length<=2?3:Infinity;o.tg++;
@@ -573,7 +573,7 @@ function drawP(e,isMe){const{x,y,a}=e;
  ctx.fillStyle='rgba(255,255,255,.28)';ctx.beginPath();ctx.arc(x-4,y-5,5,0,7);ctx.fill();
  for(const s of [-1,1]){const ex=x+Math.cos(a)*6+Math.cos(a+1.57)*4.5*s,ey=y+Math.sin(a)*6+Math.sin(a+1.57)*4.5*s;
   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ex,ey,3,0,7);ctx.fill();ctx.fillStyle='#111';ctx.beginPath();ctx.arc(ex+Math.cos(a)*1.2,ey+Math.sin(a)*1.2,1.5,0,7);ctx.fill()}
- ctx.font='600 11px Rubik,sans-serif';ctx.textAlign='center';ctx.fillStyle=e.it?'#ff8a80':'#f4ead8';ctx.fillText(isMe?'Du':e.name,x,y-R-9);
+ ctx.font='600 11px Rubik,sans-serif';ctx.textAlign='center';ctx.fillStyle=e.it?'#ff8a80':'#f4ead8';ctx.fillText(isMe?'You':e.name,x,y-R-9);
  if(e.it&&e.frz>0){ctx.font='16px "Rubik Mono One",sans-serif';ctx.fillStyle='#ff3b3b';ctx.fillText(Math.ceil(e.frz),x,y+R+20)}}
 function poly(c,l){c.beginPath();c.moveTo(l.x,l.y);for(let i=0;i<l.p.length;i+=2)c.lineTo(l.p[i],l.p[i+1]);c.closePath()}
 function render(lights,ents,live){
@@ -609,17 +609,17 @@ function mkLight(e,isMe,emp){const on=!emp&&e.lo!==false,rg=RANGE*(.97+.03*Math.
 /* ---------- HUD ---------- */
 let hudT=0;
 function hud(ents){const role=$('role');
- if(phase==='break'){role.className='pill'+(me.it?' it':'');role.textContent=me.it?'Du bist ES – warte …':'Lauf weg, bevor es losgeht!'}
- else if(me.it){role.className='pill it';role.textContent=me.frz>0?'Du bist ES – zähle … '+Math.ceil(me.frz):'Du bist ES – fang jemanden!'}
- else{const i=ents.find(e=>e.it);role.className='pill';role.textContent=i?'Renn! '+i.name+' ist ES':'Warte auf Mitspieler …'}
+ if(phase==='break'){role.className='pill'+(me.it?' it':'');role.textContent=me.it?"You're IT – wait …":'Run before it starts!'}
+ else if(me.it){role.className='pill it';role.textContent=me.frz>0?"You're IT – counting … "+Math.ceil(me.frz):"You're IT – tag someone!"}
+ else{const i=ents.find(e=>e.it);role.className='pill';role.textContent=i?'Run! '+i.name+' is IT':'Waiting for players …'}
  const left=Math.max(0,Math.ceil(((phase==='break'?gs+COUNT:re)-sharedNow())/1000)),tEl=$('time');
- tEl.textContent=(phase==='break'?'Start in ':'')+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');tEl.className='pill'+(phase==='play'&&left<=20?' low':'');
- $('mode').textContent=(mp?'Online · '+ents.length+' Spieler · Code '+room.code:room?'Warte auf Freunde · '+netInfo():'Solo mit Bots')+(empOn()?' · EMP!':'');
+ tEl.textContent=(phase==='break'?'Starts in ':'')+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');tEl.className='pill'+(phase==='play'&&left<=20?' low':'');
+ $('mode').textContent=(mp?'Online · '+ents.length+' players · Code '+room.code:room?'Waiting for friends · '+netInfo():'Solo with bots')+(empOn()?' · EMP!':'');
  const b=$('board');b.replaceChildren(...ents.map(e=>{const li=document.createElement('li'),i=document.createElement('i');i.style.background=e.col;
-  li.append(i,document.createTextNode((e===me?'Du':e.name)+' · '+e.tg+'× gefangen'));if(e.it){const t=document.createElement('b');t.textContent=' ES';li.append(t)}return li}));
+  li.append(i,document.createTextNode((e===me?'You':e.name)+' · tagged '+e.tg+'×'));if(e.it){const t=document.createElement('b');t.textContent=' IT';li.append(t)}return li}));
  const rs=$('res');if(phase==='over'){rs.classList.remove('off');const b=$('rBtn');if(b&&b.hidden&&performance.now()-resT>5000)b.hidden=false}
  else if(phase==='break'){rs.className='';const h=document.createElement('h2'),p=document.createElement('p'),n=document.createElement('p');
-  h.textContent='Gleich geht’s los!';p.textContent='Lauft weg, die Fängerin wartet noch.';n.textContent='Start in '+left+' s';rs.replaceChildren(h,p,n)}else rs.classList.add('off')}
+  h.textContent='Get ready!';p.textContent='Run! The tagger is still waiting.';n.textContent='Starts in '+left+' s';rs.replaceChildren(h,p,n)}else rs.classList.add('off')}
 
 /* ---------- Hauptschleife ---------- */
 let last=performance.now();
@@ -628,7 +628,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;tm+=dt;
  if(!playing||!me){cam.x=GW*T/2+Math.cos(tm*.2)*T*4;cam.y=GH*T/2+Math.sin(tm*.25)*T*4;
   const fake={x:cam.x,y:cam.y,a:tm*.6,it:false};render([mkLight(fake,false,false)],[],false);requestAnimationFrame(frame);return}
  const others=fresh(),wasMp=mp;mp=others.length>0;const wantBots=!mp&&(!room||rosterFresh().length===0);
- if(mp&&!wasMp){me.it=false;me.s=0;me.tag=null;lastIt=null;if(bots.length)flash('Mitspieler da!',false)}
+ if(mp&&!wasMp){me.it=false;me.s=0;me.tag=null;lastIt=null;if(bots.length)flash('Players joined!',false)}
  if(!mp&&wasMp)lastIt=null;
  if(wantBots&&!bots.length)spawnBots();if(!wantBots&&bots.length)bots=[];
  const pre=[me,...bots,...others.map(r=>({x:r.x,y:r.y,name:r.q.name,it:r.q.it,tg:r.q.tg}))];
@@ -660,25 +660,25 @@ $('sw').replaceChildren(...COLS.map(c=>{const b=document.createElement('button')
  b.onclick=()=>{myCol=c;for(const x of $('sw').children)x.setAttribute('aria-pressed',x===b)};return b}));
 const CODECH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',newCode=()=>Array.from({length:4},()=>CODECH[Math.floor(Math.random()*CODECH.length)]).join('');
 const h0=(location.hash||'').slice(1).toUpperCase();
-if(/^[A-Z0-9]{4}$/.test(h0)){codeIn.value=h0;const jr=$('joinRow'),go=$('go');jr.classList.add('hot');go.parentNode.insertBefore(jr,go);go.className='link';go.textContent='Stattdessen eigene Lobby erstellen';$('join').textContent='Beitreten';
- setNet('Du wurdest in Spiel '+h0+' eingeladen! Name eingeben und auf Beitreten tippen.')}
+if(/^[A-Z0-9]{4}$/.test(h0)){codeIn.value=h0;const jr=$('joinRow'),go=$('go');jr.classList.add('hot');go.parentNode.insertBefore(jr,go);go.className='link';go.textContent='Create your own lobby instead';$('join').textContent='Join';
+ setNet("You've been invited to game "+h0+'! Enter your name and tap Join.')}
 function setNet(t){$('net').textContent=t}
-const errText=e=>e==='lib'?'Netzwerk-Teil nicht geladen. Lade die Seite neu.':'Kein Spiel-Server erreichbar. Prüf deine Internetverbindung und versuch es nochmal.';
-function prep(){myName=(nm.value.trim()||'Spieler').slice(0,14);try{localStorage.setItem('tag.name',myName);localStorage.setItem('tag.col',myCol)}catch(e){}
+const errText=e=>e==='lib'?'Network library failed to load. Reload the page.':'No game server reachable. Check your internet connection and try again.';
+function prep(){myName=(nm.value.trim()||'Player').slice(0,14);try{localStorage.setItem('tag.name',myName);localStorage.setItem('tag.col',myCol)}catch(e){}
  audioInit();if(AU.c&&AU.c.state!=='running')AU.c.resume().catch(()=>{})}
 function begin(g){me=mk(myName,myCol,fresh());playing=true;mp=false;bots=[];lastIt=null;startGame(g);document.body.classList.add('play');$('start').classList.add('off');$('lobby').classList.add('off');inLobby=false;nm.blur();codeIn.blur();
  if(room){const s=$('share');s.classList.remove('off');s.firstChild.textContent='Code '+room.code;try{history.replaceState(null,'','#'+room.code)}catch(e){}}}
 let busy=false;
-async function hostGame(){if(busy)return;busy=true;prep();setNet('Erstelle Lobby …');
+async function hostGame(){if(busy)return;busy=true;prep();setNet('Creating lobby …');
  try{attachRoom(await netRoom(newCode()));isHost=true;showLobby()}catch(e){setNet(errText(e))}busy=false}
-async function joinGame(){const code=codeIn.value.trim().toUpperCase();if(!/^[A-Z0-9]{4}$/.test(code)){setNet('Gib den 4-stelligen Code ein.');codeIn.focus();return}
- if(busy)return;busy=true;prep();setNet('Verbinde mit '+code+' …');try{attachRoom(await netRoom(code));isHost=false;showLobby()}catch(e){setNet(errText(e))}busy=false}
+async function joinGame(){const code=codeIn.value.trim().toUpperCase();if(!/^[A-Z0-9]{4}$/.test(code)){setNet('Enter the 4-character code.');codeIn.focus();return}
+ if(busy)return;busy=true;prep();setNet('Connecting to '+code+' …');try{attachRoom(await netRoom(code));isHost=false;showLobby()}catch(e){setNet(errText(e))}busy=false}
 $('go').onclick=hostGame;$('join').onclick=joinGame;$('solo').onclick=()=>{prep();begin(sharedNow())};
 codeIn.addEventListener('input',()=>{codeIn.value=codeIn.value.toUpperCase().replace(/[^A-Z0-9]/g,'')});
 codeIn.addEventListener('keydown',e=>{if(e.key==='Enter')joinGame()});
-async function shareLink(){if(!room)return;const url=location.origin+location.pathname+'#'+room.code,text="Spiel mit mir Tag, You're It! Code: "+room.code;
+async function shareLink(){if(!room)return;const url=location.origin+location.pathname+'#'+room.code,text="Play Tag, You're It with me! Code: "+room.code;
  try{if(navigator.share){await navigator.share({title:"Tag, You're It",text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
- try{await navigator.clipboard.writeText(url);flash('Link kopiert!',false)}catch(e){flash(url,false)}}
+ try{await navigator.clipboard.writeText(url);flash('Link copied!',false)}catch(e){flash(url,false)}}
 $('share').addEventListener('click',shareLink);$('lShare').addEventListener('click',shareLink);
 /* ---------- Lobby ---------- */
 const rosterFresh=()=>[...roster.entries()].filter(([,v])=>performance.now()-v.t<8000);
@@ -689,16 +689,16 @@ function backToLobby(){lastGs=gs;playing=false;bots=[];me=null;document.body.cla
 function renderLobby(){const list=rosterFresh(),hostE=list.find(([,v])=>v.hs),now=sharedNow(),run=list.find(([,v])=>v.ph==='g'&&v.gs>lastGs&&now<v.gs+COUNT+ROUND);
  if(run){begin(run[1].gs);return}
  const ul=$('lList');ul.replaceChildren(...[[myPeer,{n:myName,c:myCol,hs:isHost}],...list].map(([id,v],k)=>{const li=document.createElement('li'),i=document.createElement('i');i.style.background=v.c;
-  li.append(i,document.createTextNode(k===0?v.n+' (du)':v.n));if(v.hs){const b=document.createElement('b');b.textContent='Host';li.append(b)}return li}));
- const canStart=isHost||!hostE,st=$('lStart');st.hidden=!canStart;st.textContent=list.length?'Spiel starten':'Starten (mit Bots)';
- $('lInfo').textContent=canStart?(list.length?(list.length+1)+' Spieler bereit. Warte auf alle, dann starten!':'Schick den Link an deine Freunde. Sie erscheinen hier, sobald sie beitreten.'):'Warte, bis '+hostE[1].n+' das Spiel startet …'}
+  li.append(i,document.createTextNode(k===0?v.n+' (you)':v.n));if(v.hs){const b=document.createElement('b');b.textContent='Host';li.append(b)}return li}));
+ const canStart=isHost||!hostE,st=$('lStart');st.hidden=!canStart;st.textContent=list.length?'Start game':'Start (with bots)';
+ $('lInfo').textContent=canStart?(list.length?(list.length+1)+' players ready. Wait for everyone, then start!':'Send the link to your friends. They show up here as soon as they join.'):'Waiting for '+hostE[1].n+' to start the game …'}
 function lobbyBeat(){if(!room||playing)return;room.presence({n:myName,c:myCol,ph:'l',hs:isHost?1:0,h:Date.now()%1e6}).catch(()=>{});if(inLobby)renderLobby()}
 setInterval(lobbyBeat,700);
 setInterval(()=>{if(!room||!myPeer)return;const l=rosterFresh(),h=l.find(([,v])=>v.hs);const master=isHost?myPeer:h?h[0]:[myPeer,...l.map(([id])=>id)].sort()[0];if(master!==myPeer)room.ping(master)},1200);
 $('lStart').onclick=()=>{if(!room)return;if(!isHost&&!rosterFresh().some(([,v])=>v.hs))isHost=true;begin(sharedNow())};
 $('lMus').onclick=()=>setMusic(!musicOn);
 $('lLeave').onclick=()=>{location.href=location.pathname};
-function netInfo(){if(!room)return'offline';return conn?'Code '+room.code+' · '+room.servers()+'/3 Server':'Code '+room.code+' · getrennt'}
+function netInfo(){if(!room)return'offline';return conn?'Code '+room.code+' · '+room.servers()+'/3 Server':'Code '+room.code+' · disconnected'}
 }
 </script>
 </body></html>
