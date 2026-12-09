@@ -110,7 +110,7 @@ body:not(.play) :is(#hud,#board,#ctl){display:none}
   <p id="net">Create a game and send your friends the link, or join with a code.</p>
   <p class="help">Move: WASD/arrows or left thumb. Aim light: mouse or right thumb. Light off: F. Use goodie: Space.</p>
   <p class="help">Rounds last 1:30. Whoever is IT at the end loses. Goodies: smoke bomb (everything goes grey), EMP (all lights off for 5 s), turbo.</p>
-  <p class="help">Version 11</p>
+  <p class="help">Version 12</p>
 </div></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
@@ -226,7 +226,10 @@ function pickVoice(){if(!VO.ok)return;const vs=speechSynthesis.getVoices().filte
  VO.v=pref.map(n=>vs.find(v=>v.name.indexOf(n)>=0)).find(Boolean)||vs.find(v=>/en.GB/i.test(v.lang))||vs.find(v=>/en.US/i.test(v.lang))||vs[0]}
 if(VO.ok){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
 function say(t,cut,o){if(!VO.ok||!musicOn)return;try{if(cut)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);
- if(VO.v){u.voice=VO.v;u.lang=VO.v.lang}else u.lang='en-US';u.rate=(o&&o.rate)||.92;u.pitch=(o&&o.pitch)||.55;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
+ if(VO.v){u.voice=VO.v;u.lang=VO.v.lang}else u.lang='en-US';u.rate=(o&&o.rate)||.92;u.pitch=(o&&o.pitch)||.55;u.volume=1;u.onend=u.onerror=audioWake;speechSynthesis.speak(u);setTimeout(audioWake,2500)}catch(e){}}
+function audioWake(){if(!AU.c||!musicOn)return;unlockIOS();if(AU.c.state!=='running')AU.c.resume().catch(()=>{})}
+setInterval(()=>{if(AU.c&&AU.c.state!=='running'&&!(VO.ok&&speechSynthesis.speaking))audioWake()},700);
+for(const ev of ['pointerdown','touchend','keydown'])addEventListener(ev,()=>{if(AU.c&&AU.c.state!=='running')audioWake()},{passive:true});
 function voiceUnlock(){if(!VO.ok||VO.unl)return;VO.unl=1;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
 const NUMW=['','One','Two','Three','Four','Five'];let lastSay='';
 function voiceTick(now){if(!playing)return;let k=null,s=0,d=0;
