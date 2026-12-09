@@ -1,6 +1,6 @@
 # Tag, You're It
 
-Ein Multiplayer-Fangspiel im Dunkeln: Von oben sieht man ein blockiges Labyrinth, aber nur dort, wo Taschenlampen hinleuchten.
+Ein Multiplayer-Fangspiel im Dunkeln: Von oben sieht man eine offene Stadt bei Nacht mit Strassen, Häusern, Bäumen und Laufbändern, aber nur dort, wo Taschenlampen hinleuchten.
 
 **Spielen:** https://triumphvalley.github.io/tag/
 
