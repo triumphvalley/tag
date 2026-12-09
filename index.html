@@ -62,6 +62,17 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--y);outline-offs
 #share{position:fixed;top:56px;left:10px;display:grid;gap:1px;text-align:left;background:rgba(16,13,9,.85);border:2px solid var(--y);color:var(--y);border-radius:12px;padding:6px 12px;font:15px 'Rubik Mono One',Rubik,sans-serif;cursor:pointer}
 #share small{font:12px Rubik,sans-serif;color:var(--ink);opacity:.8}
 #share.off{display:none}
+body:not(.play) :is(#hud,#board,#ctl){display:none}
+.lt{font:22px 'Rubik Mono One',Rubik,sans-serif;color:var(--ink);margin:0;opacity:.8}
+.lc{font:clamp(48px,16vw,72px)/1 'Rubik Mono One',Rubik,sans-serif;color:var(--y);letter-spacing:.12em;margin:8px 0 14px;text-shadow:0 0 30px rgba(255,211,107,.45)}
+.sec{min-height:46px;padding:0 20px;border-radius:12px;border:2px solid var(--y);background:transparent;color:var(--y);font:600 16px Rubik,sans-serif;cursor:pointer}
+#lList{list-style:none;margin:18px 0;padding:0;display:grid;gap:8px;text-align:left}
+#lList li{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border-radius:12px;padding:10px 14px;font-weight:600}
+#lList i{width:14px;height:14px;border-radius:50%;flex:none}
+#lList b{margin-left:auto;font-size:12px;color:#1a1206;background:var(--y);border-radius:999px;padding:2px 8px}
+#lStart{width:100%;min-height:54px;font:20px 'Rubik Mono One',Rubik,sans-serif;background:var(--y);color:#1a1206;border:0;border-radius:14px;cursor:pointer;box-shadow:0 0 30px rgba(255,211,107,.4)}
+#lInfo{font-size:14px;color:var(--y);margin:12px 0 4px}
+.lrow{display:flex;justify-content:space-between;gap:12px}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud"><div id="role" class="pill">…</div><div id="time" class="pill">3:00</div><div id="mode" class="pill">Solo</div></div>
@@ -70,19 +81,28 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--y);outline-offs
 <div id="res" class="off"></div>
 <button id="share" class="off">Code<small>Freunde einladen</small></button>
 <div id="ctl"><button id="bMus" aria-label="Musik an oder aus">♪</button><button id="bLight">Licht<small>F</small></button><button id="bItem" disabled>–<small>Leertaste</small></button></div>
+<div id="lobby" class="ov off"><div class="card">
+  <h2 class="lt">Lobby</h2>
+  <p class="lc" id="lCode">----</p>
+  <button id="lShare" class="sec">Freunde einladen</button>
+  <ul id="lList"></ul>
+  <button id="lStart">Spiel starten</button>
+  <p id="lInfo"></p>
+  <div class="lrow"><button id="lMus" class="link">Musik: an</button><button id="lLeave" class="link">Lobby verlassen</button></div>
+</div></div>
 <div id="start" class="ov"><div class="card">
   <h1>Tag,<br><span>You're It</span></h1>
   <p class="sub">Ein Labyrinth. Stockdunkel. Nur Taschenlampen.</p>
   <label for="nm">Dein Name</label>
   <input id="nm" maxlength="14" autocomplete="off" placeholder="Name">
   <div id="sw" aria-label="Farbe"></div>
-  <button id="go">Neues Spiel</button>
+  <button id="go">Lobby erstellen</button>
   <div id="joinRow"><input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" aria-label="Spiel-Code"><button id="join">Beitreten</button></div>
   <button id="solo" class="link">Allein gegen Bots üben</button>
   <p id="net">Erstelle ein Spiel und schick deinen Freunden den Link, oder tritt mit einem Code bei.</p>
   <p class="help">Bewegen: WASD/Pfeile oder linker Daumen. Leuchten: Maus oder rechter Daumen. Licht aus: F. Goodie benutzen: Leertaste.</p>
   <p class="help">Runden dauern 3 Minuten. Wer am Ende ES ist, verliert. Goodies: Rauchbombe (alles grau), EMP (alle Lampen 5 s aus), Turbo.</p>
-  <p class="help">Version 4</p>
+  <p class="help">Version 5</p>
 </div></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
@@ -102,16 +122,23 @@ addEventListener('resize',resize);resize();
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const CW=13,CH=13,GW=CW*2+1,GH=CH*2+1;
 const grid=new Uint8Array(GW*GH).fill(1),roomId=new Int8Array(GW*GH).fill(-1);
-{const r=rng(20261209),vis=new Uint8Array(CW*CH),st=[[0,0]];vis[0]=1;grid[GW+1]=0;
+{const r=rng(20261210),vis=new Uint8Array(CW*CH),st=[[0,0]];vis[0]=1;grid[GW+1]=0;
  while(st.length){const[cx,cy]=st[st.length-1];
   const nb=DIRS.map(([dx,dy])=>[cx+dx,cy+dy,dx,dy]).filter(([x,y])=>x>=0&&y>=0&&x<CW&&y<CH&&!vis[y*CW+x]);
   if(!nb.length){st.pop();continue}
   const[nx,ny,dx,dy]=nb[Math.floor(r()*nb.length)];vis[ny*CW+nx]=1;
   grid[(cy*2+1+dy)*GW+cx*2+1+dx]=0;grid[(ny*2+1)*GW+nx*2+1]=0;st.push([nx,ny])}
- for(let i=0;i<55;i++){const x=1+Math.floor(r()*(GW-2)),y=1+Math.floor(r()*(GH-2));if((x+y)%2===1)grid[y*GW+x]=0}
- for(let k=0;k<8;k++){const w=r()<.5?3:5,h=r()<.5?3:5,x=1+2*Math.floor(r()*((GW-1-w)/2)),y=1+2*Math.floor(r()*((GH-1-h)/2));
-  for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){grid[j*GW+i]=0;roomId[j*GW+i]=k}
-  if(w===5&&h===5&&r()<.7)grid[(y+2)*GW+x+2]=1}}
+ // viele Zusatz-Durchgänge: kaum Sackgassen, viele Rundwege
+ for(let y=1;y<GH-1;y++)for(let x=1;x<GW-1;x++)if((x+y)%2===1&&grid[y*GW+x]&&r()<.18)grid[y*GW+x]=0;
+ const carve=(k,x,y,w,h)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){grid[j*GW+i]=0;roomId[j*GW+i]=k}};
+ let k=0;
+ // grosse Räume mit Säulen zum Verstecken
+ for(let n=0;n<5;n++){const w=r()<.6?5:7,h=r()<.7?5:3,x=1+2*Math.floor(r()*((GW-1-w)/2)),y=1+2*Math.floor(r()*((GH-1-h)/2));carve(k++,x,y,w,h);
+  if(r()<.8){grid[(y+1)*GW+x+1]=1;grid[(y+h-2)*GW+x+w-2]=1}if(w===7&&h===5&&r()<.6)grid[(y+Math.floor(h/2))*GW+x+3]=1}
+ // kleine Räume (2x2 bis 3x3), versetzt zum Raster
+ for(let n=0;n<10;n++){const w=2+Math.floor(r()*2),h=2+Math.floor(r()*2),x=1+Math.floor(r()*(GW-1-w)),y=1+Math.floor(r()*(GH-1-h));carve(k++,x,y,w,h)}
+ // freistehende Mauerstücke grösstenteils weg
+ for(let y=2;y<GH-1;y+=2)for(let x=2;x<GW-1;x+=2)if(grid[y*GW+x]&&!grid[y*GW+x-1]&&!grid[y*GW+x+1]&&!grid[(y-1)*GW+x]&&!grid[(y+1)*GW+x]&&r()<.35)grid[y*GW+x]=0}
 const solid=(tx,ty)=>tx<0||ty<0||tx>=GW||ty>=GH||grid[ty*GW+tx]===1;
 const FLOORS=[['#5b4a3c','#544437'],['#3f5a4a','#3a5344'],['#44496a','#3f4462'],['#664542','#5e3f3c'],['#5c583b','#555136'],['#3f5a60','#3a5359'],['#5a4362','#523d5a'],['#4d4a5e','#474456']];
 const CORR=['#48423b','#433d37'];
@@ -165,9 +192,9 @@ function newRound(n,end,others){rd=n;re=end;spots=genSpots(n);takenAt.clear();ef
  item=null;updItem()}
 function roundResult(view){const it=view.find(e=>e.it);lastRes={loser:it?(it===me?'Du':it.name):null,
  rows:view.map(e=>[(e===me?'Du':e.name),e.tg]).sort((a,b)=>a[1]-b[1])};sfx('end')}
-function roundTick(view,others){const now=Date.now();
+function roundTick(view,others){const now=sharedNow();
  for(const r of others){const q=r.q;if(q.rd>rd){if(rd>0&&phase==='play')roundResult(view);newRound(q.rd,q.re,others)}else if(q.rd===rd&&q.re>0&&q.re<re)re=q.re}
- if(rd===0)newRound(1,now+ROUND,others);
+ if(rd===0)newRound(1,now+(room?5000:0)+ROUND,others);
  phase=now<re-ROUND?'break':now<re?'play':'over';
  if(phase==='over'){roundResult(view);newRound(rd+1,now+BREAK+ROUND,others);phase='break'}
  if(phase!==lastPhase){if(phase==='play'&&lastPhase==='break')flash('Runde '+rd+' – los!',false);lastPhase=phase}}
@@ -179,11 +206,11 @@ const empOn=()=>effects.some(f=>f.k==='e'&&age(f)<5000);
 function smokeAt(x,y){for(const f of effects){if(f.k!=='s')continue;const a=age(f);if(a>7000)continue;if(Math.hypot(x-f.x,y-f.y)<T*2.7*Math.min(1,a/400))return true}return false}
 function spotFree(s){const t=takenAt.get(s.i);return t===undefined||performance.now()-t>RESPAWN}
 function pickups(){if(item)return;for(const s of spots){if(!spotFree(s))continue;if(Math.hypot(s.x-me.x,s.y-me.y)<R+16){
- item=s.k;takenAt.set(s.i,performance.now());me.got.push({i:s.i,t:Date.now(),r:rd});if(me.got.length>8)me.got.shift();
+ item=s.k;takenAt.set(s.i,performance.now());me.got.push({i:s.i,t:sharedNow(),r:rd});if(me.got.length>8)me.got.shift();
  sfx('pick');flash(ITEMS[s.k].n+'!',false);updItem();return}}}
 function useItem(){if(!item||!playing)return;const k=item;item=null;updItem();
  if(k==='speed'){me.spT=5;sfx('speed');return}
- const f={k:k==='smoke'?'s':'e',x:+(me.x/T).toFixed(2),y:+(me.y/T).toFixed(2),t:Date.now()};
+ const f={k:k==='smoke'?'s':'e',x:+(me.x/T).toFixed(2),y:+(me.y/T).toFixed(2),t:sharedNow()};
  me.fx.push(f);if(me.fx.length>4)me.fx.shift();seenFx.add('me:'+f.t);startFx(f.k,me.x,me.y);
  if(f.k==='e')flash('EMP!',false)}
 function toggleLight(){if(!me)return;me.lo=!me.lo;$('bLight').classList.toggle('off',!me.lo);$('bLight').firstChild.textContent=me.lo?'Licht':'Aus';sfx('click')}
@@ -213,29 +240,61 @@ function botStep(b,ents,dt){b.think-=dt;const n=b.next;
  if(Math.hypot(b.vx,b.vy)>20)turn(b,Math.atan2(b.vy,b.vx),dt,8)}
 function turn(e,target,dt,rate){let d=target-e.a;d=Math.atan2(Math.sin(d),Math.cos(d));e.a+=d*Math.min(1,dt*rate)}
 
-/* ---------- Musik & Sound (selbst erzeugt) ---------- */
+/* ---------- Musik & Sound: der Track wird aus der gemeinsamen Spieluhr berechnet, alle hören dieselbe Stelle ---------- */
 const AU={c:null};let danger=0;
-function audioInit(){if(AU.c)return;try{AU.c=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
- const c=AU.c;AU.m=c.createGain();AU.m.gain.value=musicOn?.8:0;const comp=c.createDynamicsCompressor();AU.m.connect(comp);comp.connect(c.destination);
- AU.mu=c.createGain();AU.mu.gain.value=.55;AU.mu.connect(AU.m);
- const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=240;lp.connect(AU.mu);
- for(const f of [55,55.35,82.4]){const o=c.createOscillator(),g=c.createGain();o.type='sawtooth';o.frequency.value=f;g.gain.value=.045;o.connect(g);g.connect(lp);o.start()}
- const lfo=c.createOscillator(),lg=c.createGain();lfo.frequency.value=.06;lg.gain.value=130;lfo.connect(lg);lg.connect(lp.frequency);lfo.start();
- AU.dl=c.createDelay();AU.dl.delayTime.value=.45;const fb=c.createGain();fb.gain.value=.4;AU.dl.connect(fb);fb.connect(AU.dl);AU.dl.connect(AU.mu);
+const BPM=112,SX=60/BPM/4;
+function unlockIOS(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ try{if(!AU.el){const sr=8000,n=sr,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+   w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+   AU.el=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));AU.el.loop=true;AU.el.setAttribute('playsinline','')}
+  const p=AU.el.play();if(p)p.catch(()=>{})}catch(e){}}
+function audioInit(){unlockIOS();if(AU.c){AU.c.resume().catch(()=>{});return}
+ try{AU.c=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+ const c=AU.c;c.resume().catch(()=>{});
+ AU.m=c.createGain();AU.m.gain.value=.9;const comp=c.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;AU.m.connect(comp);comp.connect(c.destination);
+ AU.mu=c.createGain();AU.mu.gain.value=musicOn?.7:0;AU.mu.connect(AU.m);
+ AU.pad=c.createGain();AU.pad.connect(AU.mu);
  const len=c.sampleRate,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;AU.nb=buf;
- AU.t=c.currentTime+.1;AU.n=0;setInterval(sched,30)}
+ const ir=c.createBuffer(2,c.sampleRate*2.4,c.sampleRate);for(let ch=0;ch<2;ch++){const x=ir.getChannelData(ch);for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*Math.pow(1-i/x.length,2.6)}
+ AU.rv=c.createConvolver();AU.rv.buffer=ir;const rg=c.createGain();rg.gain.value=.5;AU.rv.connect(rg);rg.connect(AU.mu);
+ AU.dl=c.createDelay(2);AU.dl.delayTime.value=SX*3;const fb=c.createGain();fb.gain.value=.38;const dlp=c.createBiquadFilter();dlp.type='lowpass';dlp.frequency.value=2400;
+ AU.dl.connect(dlp);dlp.connect(fb);fb.connect(AU.dl);dlp.connect(AU.mu);dlp.connect(AU.rv);
+ AU.next=-1;setInterval(sched,25);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AU.c){AU.c.resume().catch(()=>{});unlockIOS()}})}
+const mf=m=>440*Math.pow(2,(m-69)/12);
+function env(g,t,a,peak,dec){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dec)}
 function tone(t,f,d,type,vol,dest,f2){const c=AU.c,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
- g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(dest||AU.m);o.start(t);o.stop(t+d+.05)}
-function noise(t,d,vol,f,q){const c=AU.c,s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=AU.nb;fl.type='bandpass';fl.frequency.value=f;fl.Q.value=q||1;
- g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(g);g.connect(AU.m);s.start(t);s.stop(t+d+.05)}
-const BASS=[55,55,43.65,49],ARP=[220,261.6,293.7,329.6,392,440,523.3,587.3];
-function sched(){const c=AU.c;if(!c||c.state!=='running')return;const spb=60/(100+danger*40)/2;
- while(AU.t<c.currentTime+.15){const t=AU.t,n=AU.n++;
-  if(n%4===0)tone(t,BASS[(n>>4)%4]*2,.45,'sine',.32,AU.mu,BASS[(n>>4)%4]);
-  if(n%2===1&&Math.random()<.5)tone(t,ARP[Math.floor(Math.random()*ARP.length)],.22,'triangle',.05,AU.dl);
-  if(n%4===2)noise(t,.05,.05,7000,.8);
-  if(danger>.15&&n%4===0){tone(t,70,.14,'sine',.5*danger,AU.m,40);tone(t+spb*.45,65,.12,'sine',.35*danger,AU.m,38)}
-  AU.t+=spb}}
+ env(g,t,.008,vol,d);o.connect(g);g.connect(dest||AU.m);o.start(t);o.stop(t+d+.05)}
+function noise(t,d,vol,f,q,type,dest){const c=AU.c,s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=AU.nb;s.loop=true;fl.type=type||'bandpass';fl.frequency.value=f;fl.Q.value=q||1;
+ g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(g);g.connect(dest||AU.m);s.start(t,Math.random()*.5);s.stop(t+d+.05)}
+function synth(t,m,d,type,vol,cut,dest,det){const c=AU.c,g=c.createGain(),fl=c.createBiquadFilter();fl.type='lowpass';fl.frequency.setValueAtTime(cut*2.5,t);fl.frequency.exponentialRampToValueAtTime(cut,t+Math.min(d,.3));fl.Q.value=4;
+ fl.connect(g);g.connect(dest);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.01);g.gain.setValueAtTime(vol,t+d*.6);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+ for(const dt of det||[0]){const o=c.createOscillator();o.type=type;o.frequency.value=mf(m);o.detune.value=dt;o.connect(fl);o.start(t);o.stop(t+d+.05)}}
+// Akkorde: Am F C G (Strophe) und F G Em Am (Refrain), MIDI-Grundton + Akkordtöne
+const CH_V=[[45,[57,60,64]],[41,[57,60,65]],[48,[55,60,64]],[43,[55,59,62]]],CH_C=[[41,[57,60,65]],[43,[55,59,62]],[40,[55,59,64]],[45,[57,60,64]]];
+const ARPI=[0,1,2,1,0,2,1,2,0,1,2,1,2,1,0,1];
+const LEAD=[[[0,69,4],[4,72,4],[8,76,6],[14,74,2]],[[0,74,4],[4,71,4],[8,67,4],[12,71,4]],[[0,72,6],[6,71,2],[8,67,4],[12,64,4]],[[0,69,8],[8,72,4],[12,71,4]]];
+function playStep(n,t){const bar=Math.floor(n/16),s=n%16,sec=bar%32,b4=bar%4;
+ const intro=sec<4,chorus=(sec>=16&&sec<24)||sec>=28,brk=sec>=24&&sec<28,drums=!intro&&!brk;
+ const[root,tones]=(chorus||brk?CH_C:CH_V)[b4];
+ if(s===0){const L=SX*16;for(const m of tones)synth(t,m-12,L,'sawtooth',intro||brk?.05:.035,intro?500+sec*250:1100,AU.pad,[-9,9]);
+  AU.pad.gain.cancelScheduledValues(t);AU.pad.gain.setValueAtTime(1,t);
+  if(b4===0&&(sec===4||sec===16||sec===28))noise(t,1.6,.18,6000,.5,'highpass',AU.mu)}
+ if(drums&&s%4===0){tone(t,150,.32,'sine',.9,AU.mu,42);noise(t,.02,.3,3000,1,'bandpass',AU.mu);AU.pad.gain.setValueAtTime(.3,t);AU.pad.gain.linearRampToValueAtTime(1,t+SX*3.5)}
+ if(drums&&chorus&&s===14&&bar%2===1)tone(t,150,.25,'sine',.6,AU.mu,45);
+ if(drums&&(s===4||s===12)&&(chorus||sec>=8)){noise(t,.2,.45,1800,.7,'bandpass',AU.mu);tone(t,190,.1,'triangle',.25,AU.mu,140);noise(t,.25,.08,1800,.7,'bandpass',AU.rv)}
+ if(drums&&(chorus?s%2===1:s%4===2))noise(t,s%4===2?.14:.04,s%4===2?.12:.07,9000,.7,'highpass',AU.mu);
+ if(drums&&s%2===0){const oct=[0,0,12,0,0,12,0,12][s/2];synth(t,root+oct,SX*1.7,'sawtooth',.22,chorus?700:450,AU.mu)}
+ if(!intro||sec>=2){const m=tones[ARPI[s]]+(s>=8&&chorus?12:0);synth(t,m+12,SX*.9,'square',brk?.035:.05,1600+b4*300,AU.dl)}
+ if(chorus||brk){for(const[st,m,ln]of LEAD[b4])if(st===s){synth(t,m,SX*ln,'sawtooth',brk?.05:.075,2600,AU.dl,[-6,6]);synth(t,m,SX*ln,'triangle',.05,3000,AU.rv)}}
+ if(sec===27&&s===0)noise(t,SX*16,.12,2000,1.5,'bandpass',AU.mu)}
+function sched(){const c=AU.c;if(!c||c.state!=='running')return;
+ const nowS=sharedNow()/1000,off=c.currentTime-nowS;
+ AU.off=AU.off===undefined||Math.abs(AU.off-off)>.25?off:AU.off+(off-AU.off)*.05;
+ const first=Math.ceil(nowS/SX);if(AU.next<first||AU.next>first+40)AU.next=first;
+ while(AU.next*SX<nowS+.18){const n=AU.next++,t=n*SX+AU.off;if(t<c.currentTime)continue;
+  if(musicOn)playStep(n,t);
+  if(danger>.15&&n%8===0){tone(t,70,.14,'sine',.6*danger,AU.m,40);tone(t+.2,62,.12,'sine',.4*danger,AU.m,38)}}}
 function sfx(k){const c=AU.c;if(!c)return;const t=c.currentTime;
  if(k==='pick'){tone(t,660,.12,'square',.12);tone(t+.08,990,.18,'square',.12)}
  else if(k==='tag'){tone(t,440,.5,'sawtooth',.2,null,110);noise(t,.3,.25,600)}
@@ -244,8 +303,8 @@ function sfx(k){const c=AU.c;if(!c)return;const t=c.currentTime;
  else if(k==='speed')tone(t,300,.35,'sawtooth',.12,null,1200);
  else if(k==='click')noise(t,.03,.4,3000,3);
  else if(k==='end'){for(const f of [220,261.6,329.6])tone(t,f,1.2,'triangle',.12)}}
-function setMusic(on){musicOn=on;try{localStorage.setItem('tag.mus',on?'1':'0')}catch(e){}$('bMus').style.opacity=on?1:.4;if(AU.c)AU.m.gain.value=on?.8:0}
-
+function setMusic(on){musicOn=on;try{localStorage.setItem('tag.mus',on?'1':'0')}catch(e){}$('bMus').style.opacity=on?1:.4;$('lMus').textContent='Musik: '+(on?'an':'aus');
+ if(AU.c)AU.mu.gain.value=on?.7:0;if(on&&(playing||inLobby))audioInit()}
 /* ---------- Eingabe ---------- */
 const keys={};let joy=null,aim=null,mouse=null,mouseT=0;
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(!e.repeat){if(e.code==='KeyF')toggleLight();if(e.code==='Space'||e.code==='KeyE')useItem();if(e.code==='KeyM')setMusic(!musicOn)}
@@ -264,13 +323,17 @@ function input(){let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLe
  if(joy){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,d=Math.hypot(dx,dy);if(d>6){const m=Math.min(1,d/50);x+=dx/d*m;y+=dy/d*m}}return[x,y]}
 
 /* ---------- Netzwerk: Raum-Präsenz ---------- */
-let room=null,myPeer=null,conn=false,lobbyN=0;const remotes=new Map();
+let room=null,myPeer=null,conn=false,lobbyN=0,clockOff=0,isHost=false,inLobby=false;const remotes=new Map(),roster=new Map();
+const sharedNow=()=>Date.now()+clockOff;
 const num=(v,d=0)=>typeof v==='number'&&isFinite(v)?v:d;
 const cleanCol=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:'#cccccc';
 const arr=(v,n)=>Array.isArray(v)?v.slice(-n).filter(o=>o&&typeof o==='object'):[];
 function attachRoom(r){room=r;
  r.onConnection(c=>{const was=conn;conn=c;if(was&&!c&&playing)flash('Verbindung verloren',true)});
  r.onPeers(ch=>{lobbyN=ch.peers.length;for(const p of ch.peers)if(p.sameTab)myPeer=p.peer;
+  for(const p of [...ch.joined,...ch.updated]){if(p.sameTab)continue;const q=p.presence||{};if(typeof q.n!=='string')continue;
+   roster.set(p.peer,{n:q.n.slice(0,14)||'Gast',c:cleanCol(q.c),hs:q.hs===1,ph:q.ph==='g'?'g':'l',t:performance.now()})}
+  for(const p of ch.left)roster.delete(p.peer);
   for(const p of [...ch.joined,...ch.updated]){if(p.sameTab||p.kind!=='viewer')continue;const q=p.presence||{};
    if(typeof q.x!=='number'){remotes.delete(p.peer);continue}
    let r=remotes.get(p.peer);if(!r){r={x:q.x*T,y:q.y*T,a:num(q.a)};remotes.set(p.peer,r)}
@@ -286,37 +349,42 @@ const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mq
 async function netRoom(code){
  if(!window.mqtt)throw'lib';
  const myId=Math.random().toString(36).slice(2,10),base='tagyoureit/v1/'+code+'/',dec=new TextDecoder();
- const others=new Map(),lastSq=new Map(),hs=[],cs=[],clients=[];let mine={},isConn=false,seq=0;
+ const others=new Map(),lastSq=new Map(),hs=[],cs=[],clients=[],samples=[];let mine={},isConn=false,seq=0;
  const P=(id,p)=>({peer:id,sameTab:id===myId,kind:'viewer',presence:p||{}});
  const all=()=>[P(myId,mine),...[...others].map(([i,p])=>P(i,p))];
  const notify=(upd,left)=>{const ch={peers:all(),joined:[],updated:upd.map(i=>P(i,others.get(i))),left:left.map(i=>P(i))};for(const h of hs)h(ch)};
  const recount=()=>{const c=clients.some(x=>x.connected);if(c!==isConn){isConn=c;for(const h of cs)h(c)}};
  let last='';const pub=()=>{mine.sq=++seq;last=JSON.stringify(mine);for(const c of clients)if(c.connected)c.publish(base+'p/'+myId,last)};
- const onMsg=(topic,buf)=>{const parts=topic.split('/'),kind=parts[3],id=parts[4];if(!id||id===myId)return;
+ const onMsg=(topic,buf)=>{const parts=topic.split('/'),kind=parts[3],id=parts[4];if(!id||(id===myId&&kind!=='ck'&&kind!=='cr'))return;
   if(kind==='p'){let d;try{d=JSON.parse(typeof buf==='string'?buf:dec.decode(buf))}catch(e){return}if(!d||typeof d!=='object'||Array.isArray(d))return;
    const sq=num(d.sq);if(sq&&sq<=(lastSq.get(id)||0))return;lastSq.set(id,sq);others.set(id,d);notify([id],[])}
   else if(kind==='bye'){lastSq.delete(id);if(others.delete(id))notify([],[id])}
-  else if(kind==='hi'&&last){for(const c of clients)if(c.connected)c.publish(base+'p/'+myId,last)}};
+  else if(kind==='hi'&&last){for(const c of clients)if(c.connected)c.publish(base+'p/'+myId,last)}
+  else if(kind==='ck'||kind==='cr'){let d;try{d=JSON.parse(typeof buf==='string'?buf:dec.decode(buf))}catch(e){return}if(!d||typeof d!=='object')return;
+   if(kind==='ck'&&id===myId&&typeof d.f==='string'){const m=JSON.stringify({t:num(d.t),h:sharedNow()});for(const c of clients)if(c.connected)c.publish(base+'cr/'+d.f,m)}
+   if(kind==='cr'&&id===myId){const t0=num(d.t),t1=Date.now(),rtt=t1-t0;if(rtt<0||rtt>4000||!num(d.h))return;
+    samples.push({rtt,off:num(d.h)-(t0+t1)/2});if(samples.length>12)samples.shift();clockOff=samples.reduce((a,b)=>b.rtt<a.rtt?b:a).off}}};
  BROKERS.forEach((url,i)=>{let c;try{c=mqtt.connect(url,{clientId:'tyi_'+myId+'_'+i,clean:true,connectTimeout:8000,reconnectPeriod:4000,keepalive:20,
    will:{topic:base+'bye/'+myId,payload:'1',qos:0,retain:false}})}catch(e){return}
-  c.on('connect',()=>{c.subscribe([base+'p/+',base+'bye/+',base+'hi/+'],()=>{c.publish(base+'hi/'+myId,'1');if(last)c.publish(base+'p/'+myId,last)});recount()});
+  c.on('connect',()=>{c.subscribe([base+'p/+',base+'bye/+',base+'hi/+',base+'ck/'+myId,base+'cr/'+myId],()=>{c.publish(base+'hi/'+myId,'1');if(last)c.publish(base+'p/'+myId,last)});recount()});
   c.on('close',recount);c.on('offline',recount);c.on('error',()=>{});c.on('message',onMsg);clients.push(c)});
  try{await new Promise((ok,no)=>{const t=setTimeout(()=>{clearInterval(k);no('timeout')},12000),k=setInterval(()=>{if(clients.some(c=>c.connected)){clearTimeout(t);clearInterval(k);ok()}},100)})}
  catch(e){for(const c of clients)try{c.end(true)}catch(_){}throw e}
  addEventListener('pagehide',()=>{for(const c of clients)try{c.publish(base+'bye/'+myId,'1');c.end()}catch(e){}});
  recount();
  return{code,connected:()=>isConn,servers:()=>clients.filter(c=>c.connected).length,
+  ping(to){const m=JSON.stringify({f:myId,t:Date.now()});for(const c of clients)if(c.connected)c.publish(base+'ck/'+to,m)},
   presence(p){Object.assign(mine,p);for(const k in mine)if(mine[k]===null)delete mine[k];pub();return Promise.resolve()},
   onPeers(h){hs.push(h);setTimeout(()=>h({peers:all(),joined:all(),left:[],updated:[]}),0);return()=>{}},
   onConnection(h){cs.push(h);setTimeout(()=>h(isConn),0);return()=>{}}}}
 const fresh=()=>[...remotes.values()].filter(r=>performance.now()-r.t<7000);
 function netEvents(others){for(const r of others){const q=r.q;
  for(const g of q.got){if(g.r!==rd||g.i<0)continue;const k=r.peer+':'+g.i+':'+g.t;if(!seenGot.has(k)){seenGot.add(k);takenAt.set(g.i,performance.now())}}
- for(const f of q.fx){const k=r.peer+':'+f.t;if(!seenFx.has(k)){seenFx.add(k);if(Date.now()-f.t<8000){startFx(f.k,f.x*T,f.y*T);if(f.k==='e')flash(q.name+' zündet EMP!',false)}}}}}
+ for(const f of q.fx){const k=r.peer+':'+f.t;if(!seenFx.has(k)){seenFx.add(k);if(Math.abs(sharedNow()-f.t)<8000){startFx(f.k,f.x*T,f.y*T);if(f.k==='e')flash(q.name+' zündet EMP!',false)}}}}}
 let sendT=0,beatT=0,lastSent='';
 function send(dt){if(!room||!me||!playing)return;sendT-=dt;beatT-=dt;if(sendT>0)return;sendT=.066;
  const p={n:myName,c:myCol,x:+(me.x/T).toFixed(2),y:+(me.y/T).toFixed(2),vx:+(me.vx/T).toFixed(2),vy:+(me.vy/T).toFixed(2),a:+me.a.toFixed(2),
-  it:me.it?1:0,s:me.s,tag:me.tag,tg:me.tg,fz:(me.frz>0||(me.it&&phase==='break'))?1:0,lo:me.lo?1:0,sp:me.spT>0?1:0,rd,re,got:me.got,fx:me.fx};
+  ph:'g',hs:isHost?1:0,n:myName,c:myCol,it:me.it?1:0,s:me.s,tag:me.tag,tg:me.tg,fz:(me.frz>0||(me.it&&phase==='break'))?1:0,lo:me.lo?1:0,sp:me.spT>0?1:0,rd,re,got:me.got,fx:me.fx};
  const j=JSON.stringify(p);if(j===lastSent&&beatT>0)return;if(beatT<=0){p.h=Date.now()%1e6;beatT=2}
  lastSent=j;room.presence(p).catch(()=>{})}
 
@@ -408,7 +476,7 @@ function hud(ents){const role=$('role');
  if(phase==='break'){role.className='pill'+(me.it?' it':'');role.textContent=me.it?'Du bist ES – warte …':'Lauf weg, bevor es losgeht!'}
  else if(me.it){role.className='pill it';role.textContent=me.frz>0?'Du bist ES – zähle … '+Math.ceil(me.frz):'Du bist ES – fang jemanden!'}
  else{const i=ents.find(e=>e.it);role.className='pill';role.textContent=i?'Renn! '+i.name+' ist ES':'Warte auf Mitspieler …'}
- const left=Math.max(0,Math.ceil(((phase==='break'?re-ROUND:re)-Date.now())/1000)),tEl=$('time');
+ const left=Math.max(0,Math.ceil(((phase==='break'?re-ROUND:re)-sharedNow())/1000)),tEl=$('time');
  tEl.textContent=(phase==='break'?'Start in ':'')+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');tEl.className='pill'+(phase==='play'&&left<=20?' low':'');
  $('mode').textContent=(mp?'Online · '+ents.length+' Spieler · Code '+room.code:room?'Warte auf Freunde · '+netInfo():'Solo mit Bots')+(empOn()?' · EMP!':'');
  const b=$('board');b.replaceChildren(...ents.map(e=>{const li=document.createElement('li'),i=document.createElement('i');i.style.background=e.col;
@@ -424,8 +492,10 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;tm+=dt;
  if(msgT>0&&(msgT-=dt)<=0)$('msg').classList.remove('on');
  if(!playing||!me){cam.x=GW*T/2+Math.cos(tm*.2)*T*4;cam.y=GH*T/2+Math.sin(tm*.25)*T*4;
   const fake={x:cam.x,y:cam.y,a:tm*.6,it:false};render([mkLight(fake,false,false)],[],false);requestAnimationFrame(frame);return}
- const others=fresh(),wasMp=mp;mp=others.length>0;
- if(mp!==wasMp){if(mp){bots=[];me.it=false;me.s=0;me.tag=null;lastIt=null;flash('Mitspieler da!',false)}else{spawnBots();lastIt=null}}
+ const others=fresh(),wasMp=mp;mp=others.length>0;const wantBots=!mp&&(!room||rosterFresh().length===0);
+ if(mp&&!wasMp){me.it=false;me.s=0;me.tag=null;lastIt=null;if(bots.length)flash('Mitspieler da!',false)}
+ if(!mp&&wasMp)lastIt=null;
+ if(wantBots&&!bots.length)spawnBots();if(!wantBots&&bots.length)bots=[];
  const pre=[me,...bots,...others.map(r=>({x:r.x,y:r.y,name:r.q.name,it:r.q.it,tg:r.q.tg}))];
  roundTick(pre,others);netEvents(others);
  const[ix,iy]=input();step(me,ix,iy,dt,SPD*(me.it?1.06:1)*(me.spT>0?1.5:1));
@@ -455,25 +525,42 @@ $('sw').replaceChildren(...COLS.map(c=>{const b=document.createElement('button')
  b.onclick=()=>{myCol=c;for(const x of $('sw').children)x.setAttribute('aria-pressed',x===b)};return b}));
 const CODECH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',newCode=()=>Array.from({length:4},()=>CODECH[Math.floor(Math.random()*CODECH.length)]).join('');
 const h0=(location.hash||'').slice(1).toUpperCase();
-if(/^[A-Z0-9]{4}$/.test(h0)){codeIn.value=h0;const jr=$('joinRow'),go=$('go');jr.classList.add('hot');go.parentNode.insertBefore(jr,go);go.className='link';go.textContent='Stattdessen eigenes Spiel erstellen';$('join').textContent='Beitreten';
+if(/^[A-Z0-9]{4}$/.test(h0)){codeIn.value=h0;const jr=$('joinRow'),go=$('go');jr.classList.add('hot');go.parentNode.insertBefore(jr,go);go.className='link';go.textContent='Stattdessen eigene Lobby erstellen';$('join').textContent='Beitreten';
  setNet('Du wurdest in Spiel '+h0+' eingeladen! Name eingeben und auf Beitreten tippen.')}
 function setNet(t){$('net').textContent=t}
 const errText=e=>e==='lib'?'Netzwerk-Teil nicht geladen. Lade die Seite neu.':'Kein Spiel-Server erreichbar. Prüf deine Internetverbindung und versuch es nochmal.';
 function prep(){myName=(nm.value.trim()||'Spieler').slice(0,14);try{localStorage.setItem('tag.name',myName);localStorage.setItem('tag.col',myCol)}catch(e){}
  audioInit();if(AU.c&&AU.c.state!=='running')AU.c.resume().catch(()=>{})}
-function begin(){me=mk(myName,myCol,fresh());playing=true;mp=fresh().length>0;if(!mp)spawnBots();$('start').classList.add('off');nm.blur();codeIn.blur();
+function begin(){me=mk(myName,myCol,fresh());playing=true;mp=false;document.body.classList.add('play');$('start').classList.add('off');$('lobby').classList.add('off');inLobby=false;nm.blur();codeIn.blur();
  if(room){const s=$('share');s.classList.remove('off');s.firstChild.textContent='Code '+room.code;try{history.replaceState(null,'','#'+room.code)}catch(e){}}}
 let busy=false;
-async function hostGame(){if(busy)return;busy=true;prep();setNet('Erstelle Spiel …');
- try{attachRoom(await netRoom(newCode()));begin()}catch(e){setNet(errText(e))}busy=false}
+async function hostGame(){if(busy)return;busy=true;prep();setNet('Erstelle Lobby …');
+ try{attachRoom(await netRoom(newCode()));isHost=true;showLobby()}catch(e){setNet(errText(e))}busy=false}
 async function joinGame(){const code=codeIn.value.trim().toUpperCase();if(!/^[A-Z0-9]{4}$/.test(code)){setNet('Gib den 4-stelligen Code ein.');codeIn.focus();return}
- if(busy)return;busy=true;prep();setNet('Verbinde mit '+code+' …');try{attachRoom(await netRoom(code));begin()}catch(e){setNet(errText(e))}busy=false}
+ if(busy)return;busy=true;prep();setNet('Verbinde mit '+code+' …');try{attachRoom(await netRoom(code));isHost=false;showLobby()}catch(e){setNet(errText(e))}busy=false}
 $('go').onclick=hostGame;$('join').onclick=joinGame;$('solo').onclick=()=>{prep();begin()};
 codeIn.addEventListener('input',()=>{codeIn.value=codeIn.value.toUpperCase().replace(/[^A-Z0-9]/g,'')});
 codeIn.addEventListener('keydown',e=>{if(e.key==='Enter')joinGame()});
-$('share').addEventListener('click',async()=>{if(!room)return;const url=location.origin+location.pathname+'#'+room.code,text="Spiel mit mir Tag, You're It! Code: "+room.code;
+async function shareLink(){if(!room)return;const url=location.origin+location.pathname+'#'+room.code,text="Spiel mit mir Tag, You're It! Code: "+room.code;
  try{if(navigator.share){await navigator.share({title:"Tag, You're It",text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
- try{await navigator.clipboard.writeText(url);flash('Link kopiert!',false)}catch(e){flash(url,false)}});
+ try{await navigator.clipboard.writeText(url);flash('Link kopiert!',false)}catch(e){flash(url,false)}}
+$('share').addEventListener('click',shareLink);$('lShare').addEventListener('click',shareLink);
+/* ---------- Lobby ---------- */
+const rosterFresh=()=>[...roster.entries()].filter(([,v])=>performance.now()-v.t<8000);
+function showLobby(){inLobby=true;$('start').classList.add('off');$('lobby').classList.remove('off');$('lCode').textContent=room.code;
+ try{history.replaceState(null,'','#'+room.code)}catch(e){}renderLobby()}
+function renderLobby(){const list=rosterFresh(),hostE=list.find(([,v])=>v.hs),running=list.some(([,v])=>v.ph==='g');
+ if(running){begin();return}
+ const ul=$('lList');ul.replaceChildren(...[[myPeer,{n:myName,c:myCol,hs:isHost}],...list].map(([id,v],k)=>{const li=document.createElement('li'),i=document.createElement('i');i.style.background=v.c;
+  li.append(i,document.createTextNode(k===0?v.n+' (du)':v.n));if(v.hs){const b=document.createElement('b');b.textContent='Host';li.append(b)}return li}));
+ const canStart=isHost||!hostE,st=$('lStart');st.hidden=!canStart;st.textContent=list.length?'Spiel starten':'Starten (mit Bots)';
+ $('lInfo').textContent=canStart?(list.length?(list.length+1)+' Spieler bereit. Warte auf alle, dann starten!':'Schick den Link an deine Freunde. Sie erscheinen hier, sobald sie beitreten.'):'Warte, bis '+hostE[1].n+' das Spiel startet …'}
+function lobbyBeat(){if(!room||playing)return;room.presence({n:myName,c:myCol,ph:'l',hs:isHost?1:0,h:Date.now()%1e6}).catch(()=>{});if(inLobby)renderLobby()}
+setInterval(lobbyBeat,700);
+setInterval(()=>{if(!room||isHost)return;const h=rosterFresh().find(([,v])=>v.hs);if(h)room.ping(h[0])},1500);
+$('lStart').onclick=()=>{if(!room)return;if(!isHost&&!rosterFresh().some(([,v])=>v.hs))isHost=true;begin()};
+$('lMus').onclick=()=>setMusic(!musicOn);
+$('lLeave').onclick=()=>{location.href=location.pathname};
 function netInfo(){if(!room)return'offline';return conn?'Code '+room.code+' · '+room.servers()+'/3 Server':'Code '+room.code+' · getrennt'}
 }
 </script>
