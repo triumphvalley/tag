@@ -10,4 +10,4 @@ Ein Multiplayer-Fangspiel im Dunkeln: Von oben sieht man ein blockiges Labyrinth
 - Runden à 3 Minuten. Wer am Ende ES ist, verliert.
 - Goodies: Rauchbombe, EMP (alle Lampen 5 s aus), Turbo.
 
-Multiplayer läuft direkt zwischen den Geräten (WebRTC über PeerJS). Wer das Spiel erstellt, ist Host und muss im Spiel bleiben.
+Multiplayer läuft über einen öffentlichen MQTT-Server (WebSocket). Es gibt keinen Host: Wer den Code hat, ist im Spiel.
