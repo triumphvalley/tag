@@ -28,6 +28,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #msg{position:fixed;left:0;right:0;top:36%;text-align:center;font:clamp(26px,7vw,52px)/1.05 'Rubik Mono One',Rubik,sans-serif;color:var(--y);text-shadow:0 0 24px rgba(255,211,107,.6);opacity:0;transition:opacity .3s;pointer-events:none;padding:0 16px}
 #msg.red{color:var(--r);text-shadow:0 0 24px rgba(255,59,59,.7)}
 #msg.on{opacity:1}
+#msg small{display:block;font:600 clamp(16px,4vw,24px) Rubik,sans-serif;margin-top:8px;letter-spacing:.02em}
 #res{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,88vw);background:rgba(10,8,6,.88);border:1px solid rgba(255,211,107,.35);border-radius:18px;padding:20px;text-align:center;pointer-events:none}
 #res h2{font:24px/1.1 'Rubik Mono One',Rubik,sans-serif;color:var(--y);margin:0 0 8px}
 #res p{margin:4px 0}#res .lose{color:var(--r);font-weight:600}
@@ -109,7 +110,7 @@ body:not(.play) :is(#hud,#board,#ctl){display:none}
   <p id="net">Erstelle ein Spiel und schick deinen Freunden den Link, oder tritt mit einem Code bei.</p>
   <p class="help">Bewegen: WASD/Pfeile oder linker Daumen. Leuchten: Maus oder rechter Daumen. Licht aus: F. Goodie benutzen: Leertaste.</p>
   <p class="help">Runden dauern 1:30. Wer am Ende ES ist, verliert. Goodies: Rauchbombe (alles grau), EMP (alle Lampen 5 s aus), Turbo.</p>
-  <p class="help">Version 9</p>
+  <p class="help">Version 10</p>
 </div></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
@@ -218,6 +219,21 @@ function newRound(n,end,others){rd=n;re=end;spots=genSpots(n);takenAt.clear();ef
  const avoid=(others||[]).map(r=>({x:r.x,y:r.y}));
  for(const e of [me,...bots]){e.tg=0;e.nb=null;e.nbT=0;e.spT=0;e.frz=0;e.got=[];e.fx=[];place(e,avoid.concat([me,...bots].filter(o=>o!==e)))}
  item=null;updItem()}
+/* ---------- Voice (browser speech) ---------- */
+const VO={v:null,ok:'speechSynthesis' in window};
+function pickVoice(){if(!VO.ok)return;const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));if(!vs.length)return;
+ const pref=['Daniel','Google UK English Male','Arthur','Aaron','Alex','Fred','Microsoft Guy','Microsoft David','Rishi','Oliver'];
+ VO.v=pref.map(n=>vs.find(v=>v.name.indexOf(n)>=0)).find(Boolean)||vs.find(v=>/en.GB/i.test(v.lang))||vs.find(v=>/en.US/i.test(v.lang))||vs[0]}
+if(VO.ok){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function say(t,cut,o){if(!VO.ok||!musicOn)return;try{if(cut)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);
+ if(VO.v){u.voice=VO.v;u.lang=VO.v.lang}else u.lang='en-US';u.rate=(o&&o.rate)||.92;u.pitch=(o&&o.pitch)||.55;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
+function voiceUnlock(){if(!VO.ok||VO.unl)return;VO.unl=1;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
+const NUMW=['','One','Two','Three','Four','Five'];let lastSay='';
+function voiceTick(now){if(!playing)return;let k=null,s=0,d=0;
+ if(phase==='break'){d=gs+COUNT-now;s=Math.ceil(d/1000);if(s>=1&&s<=5)k='b'+s}
+ else if(phase==='play'){d=re-now;s=Math.ceil(d/1000);if(s>=1&&s<=3)k='e'+s}
+ if(k&&k!==lastSay){lastSay=k;if(s*1000-d<350)say(NUMW[s]+(k[0]==='e'?'!':''),1,k[0]==='e'?{rate:.85,pitch:.4}:null)}}
+function tagFx(o,isMe){flash("Tag, you're it!",isMe);const m=$('msg'),sub=document.createElement('small');sub.textContent=isMe?'('+(myName||'You')+')':'('+o+')';m.append(sub);say("Tag, you're it!",1,{rate:.95,pitch:.5})}
 function roundResult(view){const it=view.find(e=>e.it),nm=e=>e===me?'Du':e.name,cand=view.filter(e=>e!==it);
  const best=cand.length?Math.min(...cand.map(e=>e.tg)):0,win=cand.filter(e=>e.tg===best);
  lastRes={loser:it?nm(it):null,win:win.map(nm),meWon:win.includes(me),rows:view.map(e=>[nm(e),e.tg]).sort((a,b)=>a[1]-b[1])};
@@ -226,13 +242,15 @@ function roundResult(view){const it=view.find(e=>e.it),nm=e=>e===me?'Du':e.name,
  l.className='lose';l.textContent=lastRes.loser?(lastRes.loser==='Du'?'Du warst am Ende ES – verloren.':lastRes.loser+' war am Ende ES – verloren.'):'';
  list.className='rl';list.textContent=lastRes.rows.map(r=>r[0]+': '+r[1]+'× gefangen').join(' · ');
  b.id='rBtn';b.textContent=room?'Zurück in die Lobby':'Nochmal spielen';b.hidden=true;b.onclick=()=>{if(room)backToLobby();else startGame(sharedNow())};
- rs.className='big';rs.replaceChildren(k,w,l,list,b);resT=performance.now()}
+ rs.className='big';rs.replaceChildren(k,w,l,list,b);resT=performance.now();
+ if(it){const ln=it===me?(myName||'you'):it.name;setTimeout(()=>{if(lastRes&&phase==='over')say('You lost, '+ln+'. Tag, you\'re it!',1,{rate:.85,pitch:.45})},1600)}}
 let resT=0;
-function startGame(g){gs=g;re=g+COUNT+ROUND;lastRes=null;lastPhase='';newRound(Math.floor(g/1000)%1000000,re,fresh())}
+function startGame(g){gs=g;re=g+COUNT+ROUND;lastRes=null;lastPhase='';lastSay='';newRound(Math.floor(g/1000)%1000000,re,fresh())}
 function roundTick(view,others){const now=sharedNow();
  phase=now<gs+COUNT?'break':now<re?'play':'over';
  if(phase==='over'&&lastPhase!=='over')roundResult(view);
- if(phase!==lastPhase){if(phase==='play'&&lastPhase==='break')flash('Los!',false);lastPhase=phase}}
+ if(phase!==lastPhase){if(phase==='play'&&lastPhase==='break'){flash('Go!',false);say('Go!',1,{rate:1,pitch:.6})}lastPhase=phase}
+ voiceTick(now)}
 
 /* ---------- Goodies & Effekte ---------- */
 const age=f=>performance.now()-f.st;
@@ -282,7 +300,7 @@ function unlockIOS(){try{if(navigator.audioSession)navigator.audioSession.type='
    w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
    AU.el=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));AU.el.loop=true;AU.el.setAttribute('playsinline','')}
   const p=AU.el.play();if(p)p.catch(()=>{})}catch(e){}}
-function audioInit(){unlockIOS();if(AU.c){AU.c.resume().catch(()=>{});return}
+function audioInit(){unlockIOS();voiceUnlock();if(AU.c){AU.c.resume().catch(()=>{});return}
  try{AU.c=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
  const c=AU.c;c.resume().catch(()=>{});
  AU.m=c.createGain();AU.m.gain.value=.9;const comp=c.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;AU.m.connect(comp);comp.connect(c.destination);
@@ -498,11 +516,12 @@ function mpLogic(dt,others){const n=others.length+1;
  if(me.it&&me.frz<=0&&!me.tag&&phase==='play')for(const r of others){if(r.peer===me.nb&&me.nbT>0)continue;
   if(Math.hypot(r.x-me.x,r.y-me.y)<2*R+5){me.tag={p:r.peer,s:me.s};me.tagT=1;sfx('tag');break}}
  const id=cur?(cur.me?'me':cur.peer):null;
- if(id!==lastIt){lastIt=id;if(id==='me')flash('Du bist ES!',true);else if(cur&&cur.r)flash(cur.r.q.name+' ist ES',false)}}
+ if(id!==lastIt){const was=lastIt;lastIt=id;const nm=id==='me'?null:cur&&cur.r?cur.r.q.name:null;
+  if(phase==='play'&&was!==null&&(id==='me'||nm))tagFx(nm,id==='me');else if(id==='me')flash('Du bist ES!',true);else if(nm)flash(nm+' ist ES',false)}}
 function soloLogic(){if(phase!=='play')return;const ents=[me,...bots],itE=ents.find(e=>e.it);if(!itE||itE.frz>0)return;
  for(const o of ents){if(o===itE||(o===itE.nb&&itE.nbT>0))continue;
   if(Math.hypot(o.x-itE.x,o.y-itE.y)<2*R+4){itE.it=false;o.it=true;o.frz=1.5;o.nb=itE;o.nbT=ents.length<=2?3:Infinity;o.tg++;
-   sfx('tag');flash(o===me?'Du bist ES!':o.name+' ist ES',o===me);return}}}
+   sfx('tag');tagFx(o.name,o===me);return}}}
 
 let msgT=0;function flash(t,red){const m=$('msg');m.textContent=t;m.className='on'+(red?' red':'');msgT=1.8;if(red&&navigator.vibrate)try{navigator.vibrate(120)}catch(e){}}
 
