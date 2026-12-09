@@ -102,7 +102,7 @@ body:not(.play) :is(#hud,#board,#ctl){display:none}
   <p id="net">Erstelle ein Spiel und schick deinen Freunden den Link, oder tritt mit einem Code bei.</p>
   <p class="help">Bewegen: WASD/Pfeile oder linker Daumen. Leuchten: Maus oder rechter Daumen. Licht aus: F. Goodie benutzen: Leertaste.</p>
   <p class="help">Runden dauern 3 Minuten. Wer am Ende ES ist, verliert. Goodies: Rauchbombe (alles grau), EMP (alle Lampen 5 s aus), Turbo.</p>
-  <p class="help">Version 5</p>
+  <p class="help">Version 6</p>
 </div></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
@@ -242,7 +242,6 @@ function turn(e,target,dt,rate){let d=target-e.a;d=Math.atan2(Math.sin(d),Math.c
 
 /* ---------- Musik & Sound: der Track wird aus der gemeinsamen Spieluhr berechnet, alle hören dieselbe Stelle ---------- */
 const AU={c:null};let danger=0;
-const BPM=112,SX=60/BPM/4;
 function unlockIOS(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
  try{if(!AU.el){const sr=8000,n=sr,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
    w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
@@ -257,7 +256,7 @@ function audioInit(){unlockIOS();if(AU.c){AU.c.resume().catch(()=>{});return}
  const len=c.sampleRate,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;AU.nb=buf;
  const ir=c.createBuffer(2,c.sampleRate*2.4,c.sampleRate);for(let ch=0;ch<2;ch++){const x=ir.getChannelData(ch);for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*Math.pow(1-i/x.length,2.6)}
  AU.rv=c.createConvolver();AU.rv.buffer=ir;const rg=c.createGain();rg.gain.value=.5;AU.rv.connect(rg);rg.connect(AU.mu);
- AU.dl=c.createDelay(2);AU.dl.delayTime.value=SX*3;const fb=c.createGain();fb.gain.value=.38;const dlp=c.createBiquadFilter();dlp.type='lowpass';dlp.frequency.value=2400;
+ AU.dl=c.createDelay(2);AU.dl.delayTime.value=.36;const fb=c.createGain();fb.gain.value=.38;const dlp=c.createBiquadFilter();dlp.type='lowpass';dlp.frequency.value=2400;
  AU.dl.connect(dlp);dlp.connect(fb);fb.connect(AU.dl);dlp.connect(AU.mu);dlp.connect(AU.rv);
  AU.next=-1;setInterval(sched,25);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AU.c){AU.c.resume().catch(()=>{});unlockIOS()}})}
@@ -270,31 +269,72 @@ function noise(t,d,vol,f,q,type,dest){const c=AU.c,s=c.createBufferSource(),fl=c
 function synth(t,m,d,type,vol,cut,dest,det){const c=AU.c,g=c.createGain(),fl=c.createBiquadFilter();fl.type='lowpass';fl.frequency.setValueAtTime(cut*2.5,t);fl.frequency.exponentialRampToValueAtTime(cut,t+Math.min(d,.3));fl.Q.value=4;
  fl.connect(g);g.connect(dest);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.01);g.gain.setValueAtTime(vol,t+d*.6);g.gain.exponentialRampToValueAtTime(.0001,t+d);
  for(const dt of det||[0]){const o=c.createOscillator();o.type=type;o.frequency.value=mf(m);o.detune.value=dt;o.connect(fl);o.start(t);o.stop(t+d+.05)}}
-// Akkorde: Am F C G (Strophe) und F G Em Am (Refrain), MIDI-Grundton + Akkordtöne
-const CH_V=[[45,[57,60,64]],[41,[57,60,65]],[48,[55,60,64]],[43,[55,59,62]]],CH_C=[[41,[57,60,65]],[43,[55,59,62]],[40,[55,59,64]],[45,[57,60,64]]];
-const ARPI=[0,1,2,1,0,2,1,2,0,1,2,1,2,1,0,1];
-const LEAD=[[[0,69,4],[4,72,4],[8,76,6],[14,74,2]],[[0,74,4],[4,71,4],[8,67,4],[12,71,4]],[[0,72,6],[6,71,2],[8,67,4],[12,64,4]],[[0,69,8],[8,72,4],[12,71,4]]];
-function playStep(n,t){const bar=Math.floor(n/16),s=n%16,sec=bar%32,b4=bar%4;
- const intro=sec<4,chorus=(sec>=16&&sec<24)||sec>=28,brk=sec>=24&&sec<28,drums=!intro&&!brk;
- const[root,tones]=(chorus||brk?CH_C:CH_V)[b4];
- if(s===0){const L=SX*16;for(const m of tones)synth(t,m-12,L,'sawtooth',intro||brk?.05:.035,intro?500+sec*250:1100,AU.pad,[-9,9]);
-  AU.pad.gain.cancelScheduledValues(t);AU.pad.gain.setValueAtTime(1,t);
-  if(b4===0&&(sec===4||sec===16||sec===28))noise(t,1.6,.18,6000,.5,'highpass',AU.mu)}
- if(drums&&s%4===0){tone(t,150,.32,'sine',.9,AU.mu,42);noise(t,.02,.3,3000,1,'bandpass',AU.mu);AU.pad.gain.setValueAtTime(.3,t);AU.pad.gain.linearRampToValueAtTime(1,t+SX*3.5)}
- if(drums&&chorus&&s===14&&bar%2===1)tone(t,150,.25,'sine',.6,AU.mu,45);
- if(drums&&(s===4||s===12)&&(chorus||sec>=8)){noise(t,.2,.45,1800,.7,'bandpass',AU.mu);tone(t,190,.1,'triangle',.25,AU.mu,140);noise(t,.25,.08,1800,.7,'bandpass',AU.rv)}
- if(drums&&(chorus?s%2===1:s%4===2))noise(t,s%4===2?.14:.04,s%4===2?.12:.07,9000,.7,'highpass',AU.mu);
- if(drums&&s%2===0){const oct=[0,0,12,0,0,12,0,12][s/2];synth(t,root+oct,SX*1.7,'sawtooth',.22,chorus?700:450,AU.mu)}
- if(!intro||sec>=2){const m=tones[ARPI[s]]+(s>=8&&chorus?12:0);synth(t,m+12,SX*.9,'square',brk?.035:.05,1600+b4*300,AU.dl)}
- if(chorus||brk){for(const[st,m,ln]of LEAD[b4])if(st===s){synth(t,m,SX*ln,'sawtooth',brk?.05:.075,2600,AU.dl,[-6,6]);synth(t,m,SX*ln,'triangle',.05,3000,AU.rv)}}
- if(sec===27&&s===0)noise(t,SX*16,.12,2000,1.5,'bandpass',AU.mu)}
+/* Drei Tracks, alle aus der gemeinsamen Uhr berechnet:
+   lobby = fröhliche Quizshow-Musik, break = Countdown vor der Runde,
+   game  = dunkel und mysteriös, wird in Stufen schneller, letzte 10 s Countdown, Finale bei 0. */
+const hsh=n=>{const x=Math.sin(n*12.9898+78.233)*43758.5453;return x-Math.floor(x)};
+function kick(t,v){tone(t,150,.32,'sine',v||.9,AU.mu,42);noise(t,.02,.25,3000,1,'bandpass',AU.mu);AU.pad.gain.setValueAtTime(.35,t);AU.pad.gain.linearRampToValueAtTime(1,t+.3)}
+function snare(t,v){v=v||.45;noise(t,.18,v,1800,.7,'bandpass',AU.mu);tone(t,190,.1,'triangle',v*.5,AU.mu,140);noise(t,.25,v*.15,1800,.7,'bandpass',AU.rv)}
+function hat(t,v,d){noise(t,d||.05,v,9000,.7,'highpass',AU.mu)}
+function crash(t,d,v){noise(t,d||1.6,v||.2,6000,.5,'highpass',AU.mu);noise(t,d||1.6,(v||.2)*.4,6000,.5,'highpass',AU.rv)}
+function clap(t){for(const k of [0,.012,.024])noise(t+k,.12,.3,1300,1.2,'bandpass',AU.mu);noise(t,.3,.08,1300,1,'bandpass',AU.rv)}
+function marimba(t,m,v,dest){tone(t,mf(m),.38,'sine',v,dest||AU.mu);tone(t,mf(m)*4,.08,'sine',v*.3,dest||AU.mu);tone(t,mf(m)*10,.03,'sine',v*.08,dest||AU.mu)}
+function steps(t0,t1,start,end,sx,cb){const a=Math.max(t0,start),b=Math.min(t1,end);if(a>=b)return;for(let n=Math.ceil((a-start)/sx-1e-9);start+n*sx<b;n++)cb(n,start+n*sx)}
+
+// ---- Lobby: F-Dur, 124 BPM, hüpfender Bass, Marimba, Klatschen ----
+const LSX=60/124/4,LCH=[[41,[65,69,72]],[38,[62,65,69]],[46,[62,65,70]],[48,[64,67,72]]];
+const LM1=[[[0,72],[2,77],[4,76],[6,72],[8,69],[12,72]],[[0,74],[2,72],[4,69],[8,65],[10,67],[12,69]],[[0,70],[2,74],[4,77],[6,74],[8,72],[12,70]],[[0,72],[3,74],[6,76],[8,79],[12,76],[14,74]]];
+const LM2=[LM1[0],LM1[1],[[0,77],[2,76],[4,74],[6,72],[8,74],[10,76],[12,77]],[[0,79],[4,76],[8,72],[10,74],[12,77]]];
+function lobbyStep(n,t){const bar=Math.floor(n/16),s=n%16,[root,tones]=LCH[bar%4],mel=(bar%8<4?LM1:LM2)[bar%4];
+ if(s%4===0)kick(t,.5);if(s===4||s===12)clap(t);if(s%2===1)hat(t,.035);if(s%4===2)hat(t,.06,.09);
+ if([0,3,6,8,11,14].includes(s))synth(t,root+([3,11].includes(s)?12:0),LSX*1.3,'square',.14,600,AU.mu);
+ if(s%4===2)for(const m of tones)marimba(t,m,.045);
+ for(const[st,m]of mel)if(st===s){marimba(t,m+12,.12);marimba(t,m+12,.03,AU.dl)}
+ if(s===0&&bar%8===0)crash(t,1.2,.12)}
+
+// ---- Spiel: d-Moll, Tempo-Stufen über die 3 Minuten ----
+const SEG=[[0,92],[60,104],[105,118],[140,134],[170,150]],SEGEND=180;
+const GCH=[[38,[50,53,57]],[34,[50,53,58]],[43,[50,55,58]],[45,[49,52,57]]],ARPG=[0,1,2,1,0,2,1,2,0,1,2,1,2,1,0,1];
+function gameStep(L,n,t,left,sx){const bar=Math.floor(n/16),s=n%16,[root,tones]=GCH[bar%4],fin=L>=4;
+ if(s===0){for(const m of tones)synth(t,m,sx*16,'sawtooth',L<2?.05:.035,[380,550,800,1200,2000][L],AU.pad,[-10,10]);if(n===0&&L>0)crash(t,2,.22)}
+ if((L===0&&s===0)||(L===1&&(s===0||s===8||s===11))||(L>=2&&s%4===0)||(fin&&s%2===0))kick(t,L===0?.6:.85);
+ if(L===0&&s%4===0)synth(t,root,sx*3,'triangle',.32,260,AU.mu);
+ if(L>=1&&s%2===0)synth(t,root+(L>=3&&s%4===2?12:0),sx*1.6,'sawtooth',.2,320+L*140,AU.mu);
+ if(L>=1&&s%4===2)hat(t,.09);if(L>=3&&s%2===1)hat(t,.05);if(fin&&s%2===0)hat(t,.06);
+ if(L>=2&&!fin&&(s===4||s===12))snare(t);
+ if(L===1&&s===12&&bar%2===1)snare(t,.25);
+ if(fin){const k=(10-left)/10,v=.12+.35*k;if(left>6?s%4===0:left>3?s%2===0:true)snare(t,v);if(left<=3)snare(t+sx/2,v*.8)}
+ if(L>=2){const m=tones[ARPG[s]]+12+(L>=4?12:0);synth(t,m,sx*.9,'square',.04,1500+L*350,AU.dl)}
+ if(L<=1&&(s===0||s===6||s===10)&&hsh(n+bar*7)<.65){const pool=[62,65,69,72,74,77],m=pool[Math.floor(hsh(n*3.1)*pool.length)];tone(t,mf(m),1.4,'sine',.09,AU.dl);tone(t,mf(m)*2.01,.7,'sine',.025,AU.rv)}
+ if(L>=3&&[0,3,6,10,12].includes(s))for(const m of tones)synth(t,m+12,sx*1.1,'sawtooth',.028,2400,AU.dl)}
+function finalRise(t){const c=AU.c,o=c.createOscillator(),g=c.createGain(),lf=c.createOscillator(),lg=c.createGain();
+ o.type='sawtooth';o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(1500,t+10);lf.frequency.setValueAtTime(4,t);lf.frequency.linearRampToValueAtTime(16,t+10);
+ lg.gain.value=.04;lf.connect(lg);lg.connect(g.gain);g.gain.setValueAtTime(.02,t);g.gain.linearRampToValueAtTime(.09,t+10);g.gain.linearRampToValueAtTime(.0001,t+10.05);
+ o.connect(g);g.connect(AU.dl);o.start(t);lf.start(t);o.stop(t+10.1);lf.stop(t+10.1);
+ const s=c.createBufferSource(),fl=c.createBiquadFilter(),ng=c.createGain();s.buffer=AU.nb;s.loop=true;fl.type='highpass';fl.frequency.setValueAtTime(400,t);fl.frequency.exponentialRampToValueAtTime(8000,t+10);
+ ng.gain.setValueAtTime(.01,t);ng.gain.linearRampToValueAtTime(.22,t+10);ng.gain.linearRampToValueAtTime(.0001,t+10.05);s.connect(fl);fl.connect(ng);ng.connect(AU.mu);s.start(t);s.stop(t+10.1)}
+function countBeep(t,k){const m=72+(10-k)*1.5,v=k<=3?.3:.18;tone(t,mf(m),.16,'square',v,AU.mu);tone(t,mf(m)/2,.2,'sine',v,AU.mu);if(k<=3)tone(t,mf(m)*1.5,.25,'triangle',.12,AU.rv)}
+function finale(t){kick(t,1);crash(t,4,.35);tone(t,55,2.5,'sine',.8,AU.mu,30);
+ for(const m of [38,50,54,57,62,66,69,74])synth(t,m,4,'sawtooth',.07,2200,AU.rv,[-12,0,12]);
+ for(const m of [62,66,69,74])synth(t,m,3,'square',.05,3000,AU.dl);
+ for(let i=0;i<10;i++)tone(t+.02*i,90-i*4,.08,'sine',.25*(1-i/10),AU.mu)}
+function gameTrack(t0,t1,at){const rs=(re-ROUND)/1000;
+ SEG.forEach(([a,bpm],L)=>{const b=L<SEG.length-1?SEG[L+1][0]:SEGEND,sx=60/bpm/4;steps(t0,t1,rs+a,rs+b,sx,(n,t)=>gameStep(L,n,at(t),rs+SEGEND-t,sx))});
+ const fr=rs+170;if(fr>=t0&&fr<t1)finalRise(at(fr));
+ for(let k=10;k>=1;k--){const x=rs+SEGEND-k;if(x>=t0&&x<t1)countBeep(at(x),k)}
+ const fe=rs+SEGEND;if(fe>=t0&&fe<t1)finale(at(fe))}
+// ---- Pause vor der Runde: tiefes Brummen und Ticken bis zum Start ----
+function breakTrack(t0,t1,at){const st=(re-ROUND)/1000;
+ for(let k=1;k<=8;k++){const x=st-k;if(x<t0||x>=t1)continue;const t=at(x);
+  if(k<=3){tone(t,mf(76+(3-k)*2),.2,'square',.2,AU.mu);tone(t,mf(64),.4,'sine',.2,AU.mu)}else{noise(t,.04,.25,4000,3,'bandpass',AU.mu);if(k%2===0)synth(t,38,2.2,'sawtooth',.04,300,AU.pad,[-8,8])}}
+ if(st>=t0&&st<t1){const t=at(st);kick(t,1);crash(t,2,.25);tone(t,mf(81),.5,'square',.2,AU.mu)}}
 function sched(){const c=AU.c;if(!c||c.state!=='running')return;
  const nowS=sharedNow()/1000,off=c.currentTime-nowS;
  AU.off=AU.off===undefined||Math.abs(AU.off-off)>.25?off:AU.off+(off-AU.off)*.05;
- const first=Math.ceil(nowS/SX);if(AU.next<first||AU.next>first+40)AU.next=first;
- while(AU.next*SX<nowS+.18){const n=AU.next++,t=n*SX+AU.off;if(t<c.currentTime)continue;
-  if(musicOn)playStep(n,t);
-  if(danger>.15&&n%8===0){tone(t,70,.14,'sine',.6*danger,AU.m,40);tone(t+.2,62,.12,'sine',.4*danger,AU.m,38)}}}
+ const t1=nowS+.2;let t0=AU.lastT||nowS;if(t0<nowS-.5||t0>t1)t0=nowS;AU.lastT=t1;
+ const at=x=>Math.max(c.currentTime+.005,x+AU.off);
+ if(musicOn){if(!playing)steps(t0,t1,0,Infinity,LSX,(n,t)=>lobbyStep(n,at(t)));else if(phase==='play')gameTrack(t0,t1,at);else breakTrack(t0,t1,at)}
+ if(playing&&danger>.15&&c.currentTime>(AU.hb||0)){const t=c.currentTime+.05;tone(t,70,.14,'sine',.5*danger,AU.m,40);tone(t+.2,62,.12,'sine',.35*danger,AU.m,38);AU.hb=t+1-.45*danger}}
 function sfx(k){const c=AU.c;if(!c)return;const t=c.currentTime;
  if(k==='pick'){tone(t,660,.12,'square',.12);tone(t+.08,990,.18,'square',.12)}
  else if(k==='tag'){tone(t,440,.5,'sawtooth',.2,null,110);noise(t,.3,.25,600)}

@@ -9,6 +9,6 @@ Ein Multiplayer-Fangspiel im Dunkeln: Von oben sieht man ein blockiges Labyrinth
 - `F` Licht an/aus, `Leertaste` Goodie benutzen, `M` Musik.
 - Runden à 3 Minuten. Wer am Ende ES ist, verliert.
 - Goodies: Rauchbombe, EMP (alle Lampen 5 s aus), Turbo.
-- Die Musik läuft bei allen synchron (gemeinsame Spieluhr).
+- Musik läuft bei allen synchron: fröhliche Lobbymusik, im Spiel düster und immer schneller, Countdown in den letzten 10 s und Finale bei 0.
 
 Multiplayer läuft über einen öffentlichen MQTT-Server (WebSocket). Es gibt keinen Host: Wer den Code hat, ist im Spiel.
