@@ -110,7 +110,7 @@ body:not(.play) :is(#hud,#board,#ctl){display:none}
   <p id="net">Create a game and send your friends the link, or join with a code.</p>
   <p class="help">Move: WASD/arrows or left thumb. Aim light: mouse or right thumb. Light off: F. Use goodie: Space.</p>
   <p class="help">Rounds last 1:30. Whoever is IT at the end loses. Goodies: smoke bomb (everything goes grey), EMP (all lights off for 5 s), turbo.</p>
-  <p class="help">Version 12</p>
+  <p class="help">Version 13</p>
 </div></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
@@ -219,24 +219,21 @@ function newRound(n,end,others){rd=n;re=end;spots=genSpots(n);takenAt.clear();ef
  const avoid=(others||[]).map(r=>({x:r.x,y:r.y}));
  for(const e of [me,...bots]){e.tg=0;e.nb=null;e.nbT=0;e.spT=0;e.frz=0;e.got=[];e.fx=[];place(e,avoid.concat([me,...bots].filter(o=>o!==e)))}
  item=null;updItem()}
-/* ---------- Voice (browser speech) ---------- */
-const VO={v:null,ok:'speechSynthesis' in window};
-function pickVoice(){if(!VO.ok)return;const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));if(!vs.length)return;
- const pref=['Daniel','Google UK English Male','Arthur','Aaron','Alex','Fred','Microsoft Guy','Microsoft David','Rishi','Oliver'];
- VO.v=pref.map(n=>vs.find(v=>v.name.indexOf(n)>=0)).find(Boolean)||vs.find(v=>/en.GB/i.test(v.lang))||vs.find(v=>/en.US/i.test(v.lang))||vs[0]}
-if(VO.ok){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
-function say(t,cut,o){if(!VO.ok||!musicOn)return;try{if(cut)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);
- if(VO.v){u.voice=VO.v;u.lang=VO.v.lang}else u.lang='en-US';u.rate=(o&&o.rate)||.92;u.pitch=(o&&o.pitch)||.55;u.volume=1;u.onend=u.onerror=audioWake;speechSynthesis.speak(u);setTimeout(audioWake,2500)}catch(e){}}
+/* ---------- Voice: pre-rendered clips, played through WebAudio like the music (no speech engine, so nothing pauses the music) ---------- */
+const VO={b:{},g:null,loading:false};
+const VCL=['five','four','three','two','one','go','tag','e3','e2','e1','lost'];
+function voiceLoad(){const c=AU.c;if(!c||VO.loading)return;VO.loading=true;VO.g=c.createGain();VO.g.gain.value=1.1;VO.g.connect(c.destination);
+ for(const k of VCL)fetch('voice/'+k+'.mp3').then(r=>r.arrayBuffer()).then(a=>new Promise((ok,no)=>c.decodeAudioData(a,ok,no))).then(x=>{VO.b[k]=x}).catch(()=>{})}
+function play(k,when){const c=AU.c,b=VO.b[k];if(!c||!b||!musicOn||c.state!=='running')return;
+ const t=Math.max(c.currentTime+.005,when||0),s=c.createBufferSource();s.buffer=b;s.connect(VO.g);s.start(t);
+ if(AU.music){const g=AU.music.gain;g.setTargetAtTime(.38,t-.02,.03);g.setTargetAtTime(.7,t+b.duration-.3,.15)}}
+function voiceSched(t0,t1,at){if(!playing)return;const S=gs+COUNT;
+ const ev=[[S-5000,'five'],[S-4000,'four'],[S-3000,'three'],[S-2000,'two'],[S-1000,'one'],[S,'go'],[re-3000,'e3'],[re-2000,'e2'],[re-1000,'e1']];
+ for(const [ms,k] of ev){const x=ms/1000;if(x>=t0&&x<t1)play(k,at(x))}}
 function audioWake(){if(!AU.c||!musicOn)return;unlockIOS();if(AU.c.state!=='running')AU.c.resume().catch(()=>{})}
-setInterval(()=>{if(AU.c&&AU.c.state!=='running'&&!(VO.ok&&speechSynthesis.speaking))audioWake()},700);
+setInterval(()=>{if(AU.c&&AU.c.state!=='running')audioWake()},700);
 for(const ev of ['pointerdown','touchend','keydown'])addEventListener(ev,()=>{if(AU.c&&AU.c.state!=='running')audioWake()},{passive:true});
-function voiceUnlock(){if(!VO.ok||VO.unl)return;VO.unl=1;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
-const NUMW=['','One','Two','Three','Four','Five'];let lastSay='';
-function voiceTick(now){if(!playing)return;let k=null,s=0,d=0;
- if(phase==='break'){d=gs+COUNT-now;s=Math.ceil(d/1000);if(s>=1&&s<=5)k='b'+s}
- else if(phase==='play'){d=re-now;s=Math.ceil(d/1000);if(s>=1&&s<=3)k='e'+s}
- if(k&&k!==lastSay){lastSay=k;if(s*1000-d<350)say(NUMW[s]+(k[0]==='e'?'!':''),1,k[0]==='e'?{rate:.85,pitch:.4}:null)}}
-function tagFx(o,isMe){flash("Tag, you're it!",isMe);const m=$('msg'),sub=document.createElement('small');sub.textContent=isMe?'('+(myName||'You')+')':'('+o+')';m.append(sub);say("Tag, you're it!",1,{rate:.95,pitch:.5})}
+function tagFx(o,isMe){flash("Tag, you're it!",isMe);const m=$('msg'),sub=document.createElement('small');sub.textContent=isMe?'('+(myName||'You')+')':'('+o+')';m.append(sub);play('tag')}
 function roundResult(view){const it=view.find(e=>e.it),nm=e=>e===me?'You':e.name,cand=view.filter(e=>e!==it);
  const best=cand.length?Math.min(...cand.map(e=>e.tg)):0,win=cand.filter(e=>e.tg===best);
  lastRes={loser:it?nm(it):null,win:win.map(nm),meWon:win.includes(me),rows:view.map(e=>[nm(e),e.tg]).sort((a,b)=>a[1]-b[1])};
@@ -246,14 +243,13 @@ function roundResult(view){const it=view.find(e=>e.it),nm=e=>e===me?'You':e.name
  list.className='rl';list.textContent=lastRes.rows.map(r=>r[0]+': tagged '+r[1]+'×').join(' · ');
  b.id='rBtn';b.textContent=room?'Back to lobby':'Play again';b.hidden=true;b.onclick=()=>{if(room)backToLobby();else startGame(sharedNow())};
  rs.className='big';rs.replaceChildren(k,w,l,list,b);resT=performance.now();
- if(it){const ln=it===me?(myName||'you'):it.name;setTimeout(()=>{if(lastRes&&phase==='over')say('You lost, '+ln+'. Tag, you\'re it!',1,{rate:.85,pitch:.45})},1600)}}
+ if(it){const ln=it===me?(myName||'you'):it.name;setTimeout(()=>{if(lastRes&&phase==='over'){play('lost');play('tag',AU.c&&AU.c.currentTime+1.25)}},1600)}}
 let resT=0;
-function startGame(g){gs=g;re=g+COUNT+ROUND;lastRes=null;lastPhase='';lastSay='';newRound(Math.floor(g/1000)%1000000,re,fresh())}
+function startGame(g){gs=g;re=g+COUNT+ROUND;lastRes=null;lastPhase='';newRound(Math.floor(g/1000)%1000000,re,fresh())}
 function roundTick(view,others){const now=sharedNow();
  phase=now<gs+COUNT?'break':now<re?'play':'over';
  if(phase==='over'&&lastPhase!=='over')roundResult(view);
- if(phase!==lastPhase){if(phase==='play'&&lastPhase==='break'){flash('Go!',false);say('Go!',1,{rate:1,pitch:.6})}lastPhase=phase}
- voiceTick(now)}
+ if(phase!==lastPhase){if(phase==='play'&&lastPhase==='break'){flash('Go!',false)}lastPhase=phase}}
 
 /* ---------- Goodies & Effekte ---------- */
 const age=f=>performance.now()-f.st;
@@ -303,7 +299,7 @@ function unlockIOS(){try{if(navigator.audioSession)navigator.audioSession.type='
    w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
    AU.el=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));AU.el.loop=true;AU.el.setAttribute('playsinline','')}
   const p=AU.el.play();if(p)p.catch(()=>{})}catch(e){}}
-function audioInit(){unlockIOS();voiceUnlock();if(AU.c){AU.c.resume().catch(()=>{});return}
+function audioInit(){unlockIOS();if(AU.c){AU.c.resume().catch(()=>{});return}
  try{AU.c=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
  const c=AU.c;c.resume().catch(()=>{});
  AU.m=c.createGain();AU.m.gain.value=.9;const comp=c.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;AU.m.connect(comp);comp.connect(c.destination);
@@ -399,7 +395,7 @@ function breakTrack(t0,t1,at){const st=(re-ROUND)/1000;if(t0>st+1)return;
  if(st>=t0&&st<t1){const t=at(st);kick(t,1);crash(t,2,.25);tone(t,mf(81),.5,'square',.2,AU.mu)}}
 const useBus=b=>{AU.mu=b.mu;AU.pad=b.pad;AU.dl=b.dl;AU.rv=b.rv};
 function fadeTo(k,v,tc){if(AU.lv[k]===v)return;AU.lv[k]=v;const g=AU[k].g.gain,t=AU.c.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.setTargetAtTime(v,t,tc)}
-function sched(){const c=AU.c;if(!c||c.state!=='running')return;
+function sched(){const c=AU.c;if(!c||c.state!=='running')return;voiceLoad();
  let off;const ts=c.getOutputTimestamp&&c.getOutputTimestamp();
  if(ts&&ts.contextTime>0&&ts.performanceTime>0)off=ts.contextTime-(T0+ts.performanceTime+clockOff)/1000;
  else off=c.currentTime-(c.outputLatency||c.baseLatency||0)-sharedNow()/1000;
@@ -412,6 +408,7 @@ function sched(){const c=AU.c;if(!c||c.state!=='running')return;
  if(!musicOn)return;
  if(AU.lv.L>0||AU.L.g.gain.value>.01){useBus(AU.L);steps(t0,t1,0,Infinity,LSX,(n,t)=>lobbyStep(n,at(t)))}
  if(playing&&(AU.lv.G>0||AU.G.g.gain.value>.01)){useBus(AU.G);breakTrack(t0,t1,at);gameTrack(t0,t1,at)}
+ voiceSched(t0,t1,at);
  if(playing&&danger>.15&&c.currentTime>(AU.hb||0)){const t=c.currentTime+.05;tone(t,70,.14,'sine',.5*danger,AU.m,40);tone(t+.2,62,.12,'sine',.35*danger,AU.m,38);AU.hb=t+1-.45*danger}}
 function sfx(k){const c=AU.c;if(!c)return;const t=c.currentTime;
  if(k==='pick'){tone(t,660,.12,'square',.12);tone(t+.08,990,.18,'square',.12)}
@@ -422,7 +419,7 @@ function sfx(k){const c=AU.c;if(!c)return;const t=c.currentTime;
  else if(k==='click')noise(t,.03,.4,3000,3);
  else if(k==='end'){for(const f of [220,261.6,329.6])tone(t,f,1.2,'triangle',.12)}}
 function setMusic(on){musicOn=on;try{localStorage.setItem('tag.mus',on?'1':'0')}catch(e){}$('bMus').style.opacity=on?1:.4;$('lMus').textContent='Music: '+(on?'on':'off');
- if(AU.c)AU.music.gain.value=on?.7:0;if(on&&(playing||inLobby))audioInit()}
+ if(AU.c){AU.music.gain.cancelScheduledValues(0);AU.music.gain.value=on?.7:0}if(on&&(playing||inLobby))audioInit()}
 /* ---------- Eingabe ---------- */
 const keys={};let joy=null,aim=null,mouse=null,mouseT=0;
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(!e.repeat){if(e.code==='KeyF')toggleLight();if(e.code==='Space'||e.code==='KeyE')useItem();if(e.code==='KeyM')setMusic(!musicOn)}
