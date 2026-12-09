@@ -32,6 +32,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #res h2{font:24px/1.1 'Rubik Mono One',Rubik,sans-serif;color:var(--y);margin:0 0 8px}
 #res p{margin:4px 0}#res .lose{color:var(--r);font-weight:600}
 #res.off{display:none}
+#res.big{width:min(420px,92vw);padding:26px 20px;pointer-events:auto;box-shadow:0 0 60px rgba(255,211,107,.25)}
+#res .rk{font:600 15px Rubik,sans-serif;color:var(--ink);opacity:.8;margin:0}
+#res .rw{font:clamp(34px,11vw,56px)/1.05 'Rubik Mono One',Rubik,sans-serif;color:var(--y);text-shadow:0 0 30px rgba(255,211,107,.6);margin:6px 0 12px;overflow-wrap:anywhere;animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+#res .rl{font-size:13px;opacity:.75}
+#rBtn{margin-top:16px;width:100%;min-height:52px;font:17px 'Rubik Mono One',Rubik,sans-serif;background:var(--y);color:#1a1206;border:0;border-radius:14px;cursor:pointer;animation:pop .4s ease-out}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){#res .rw,#rBtn{animation:none}}
 #ctl{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:flex;gap:10px;align-items:flex-end}
 #ctl button{width:68px;height:68px;border-radius:50%;border:2px solid rgba(255,211,107,.45);background:rgba(16,13,9,.78);color:var(--ink);font:600 13px Rubik,sans-serif;display:grid;place-content:center;gap:1px;cursor:pointer;touch-action:none}
 #ctl button small{font-size:10px;opacity:.6;font-weight:400}
@@ -101,13 +108,13 @@ body:not(.play) :is(#hud,#board,#ctl){display:none}
   <button id="solo" class="link">Allein gegen Bots üben</button>
   <p id="net">Erstelle ein Spiel und schick deinen Freunden den Link, oder tritt mit einem Code bei.</p>
   <p class="help">Bewegen: WASD/Pfeile oder linker Daumen. Leuchten: Maus oder rechter Daumen. Licht aus: F. Goodie benutzen: Leertaste.</p>
-  <p class="help">Runden dauern 2 Minuten. Wer am Ende ES ist, verliert. Goodies: Rauchbombe (alles grau), EMP (alle Lampen 5 s aus), Turbo.</p>
-  <p class="help">Version 8</p>
+  <p class="help">Runden dauern 1:30. Wer am Ende ES ist, verliert. Goodies: Rauchbombe (alles grau), EMP (alle Lampen 5 s aus), Turbo.</p>
+  <p class="help">Version 9</p>
 </div></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 {
-const T=48,R=14,FOV=0.95,RANGE=T*7.5,SPD=175,RAYS=56,ROUND=120000,COUNT=5000,POST=8000,RESPAWN=25000;
+const T=48,R=14,FOV=0.95,RANGE=T*7.5,SPD=175,RAYS=56,ROUND=90000,COUNT=5000,RESPAWN=25000;
 const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
 const COLS=['#4fc3f7','#81c784','#ffb74d','#ba68c8','#f06292','#4db6ac','#e8e8e8','#ffd54f'];
 const ITEMS={smoke:{n:'Rauch',c:'#d0d0d0'},emp:{n:'EMP',c:'#59c3ff'},speed:{n:'Turbo',c:'#b6ff5c'}};
@@ -211,13 +218,20 @@ function newRound(n,end,others){rd=n;re=end;spots=genSpots(n);takenAt.clear();ef
  const avoid=(others||[]).map(r=>({x:r.x,y:r.y}));
  for(const e of [me,...bots]){e.tg=0;e.nb=null;e.nbT=0;e.spT=0;e.frz=0;e.got=[];e.fx=[];place(e,avoid.concat([me,...bots].filter(o=>o!==e)))}
  item=null;updItem()}
-function roundResult(view){const it=view.find(e=>e.it);lastRes={loser:it?(it===me?'Du':it.name):null,
- rows:view.map(e=>[(e===me?'Du':e.name),e.tg]).sort((a,b)=>a[1]-b[1])};sfx('end')}
+function roundResult(view){const it=view.find(e=>e.it),nm=e=>e===me?'Du':e.name,cand=view.filter(e=>e!==it);
+ const best=cand.length?Math.min(...cand.map(e=>e.tg)):0,win=cand.filter(e=>e.tg===best);
+ lastRes={loser:it?nm(it):null,win:win.map(nm),meWon:win.includes(me),rows:view.map(e=>[nm(e),e.tg]).sort((a,b)=>a[1]-b[1])};
+ const rs=$('res'),k=document.createElement('p'),w=document.createElement('div'),l=document.createElement('p'),list=document.createElement('p'),b=document.createElement('button');
+ k.className='rk';k.textContent=lastRes.meWon?'Du hast gewonnen!':'Gewinner';w.className='rw';w.textContent=lastRes.win.length?lastRes.win.join(' & '):'–';
+ l.className='lose';l.textContent=lastRes.loser?(lastRes.loser==='Du'?'Du warst am Ende ES – verloren.':lastRes.loser+' war am Ende ES – verloren.'):'';
+ list.className='rl';list.textContent=lastRes.rows.map(r=>r[0]+': '+r[1]+'× gefangen').join(' · ');
+ b.id='rBtn';b.textContent=room?'Zurück in die Lobby':'Nochmal spielen';b.hidden=true;b.onclick=()=>{if(room)backToLobby();else startGame(sharedNow())};
+ rs.className='big';rs.replaceChildren(k,w,l,list,b);resT=performance.now()}
+let resT=0;
 function startGame(g){gs=g;re=g+COUNT+ROUND;lastRes=null;lastPhase='';newRound(Math.floor(g/1000)%1000000,re,fresh())}
 function roundTick(view,others){const now=sharedNow();
- phase=now<gs+COUNT?'break':now<re?'play':now<re+POST?'over':'done';
- if(phase==='over'&&lastPhase==='play')roundResult(view);
- if(phase==='done'){if(room)backToLobby();else startGame(now);return}
+ phase=now<gs+COUNT?'break':now<re?'play':'over';
+ if(phase==='over'&&lastPhase!=='over')roundResult(view);
  if(phase!==lastPhase){if(phase==='play'&&lastPhase==='break')flash('Los!',false);lastPhase=phase}}
 
 /* ---------- Goodies & Effekte ---------- */
@@ -315,45 +329,48 @@ function lobbyStep(n,t){const bar=Math.floor(n/16),s=n%16,[root,tones]=LCH[bar%4
  if(s===0&&bar%8===0)crash(t,1.2,.12)}
 
 // ---- Spiel: d-Moll, Tempo-Stufen über die 3 Minuten ----
-const SEG=[[0,92],[40,104],[70,118],[95,134],[110,150]],SEGEND=120,DROP=119;
+// ---- Spielmusik: Tempo steigt stufenlos von 88 auf 152 BPM, Instrumente blenden nach und nach ein ----
+const GLEN=90,B0=88,B1=152,BEXP=1.4,GAP=.2;
+const bpmAt=e=>B0+(B1-B0)*Math.pow(Math.max(0,e)/GLEN,BEXP);
+const stepsAt=e=>4/60*(B0*e+(B1-B0)*GLEN/(BEXP+1)*Math.pow(Math.max(0,e)/GLEN,BEXP+1));
+function eOfStep(n){let lo=0,hi=GLEN;for(let k=0;k<36;k++){const m=(lo+hi)/2;if(stepsAt(m)<n)lo=m;else hi=m}return hi}
 const GCH=[[38,[50,53,57]],[34,[50,53,58]],[43,[50,55,58]],[45,[49,52,57]]],ARPG=[0,1,2,1,0,2,1,2,0,1,2,1,2,1,0,1];
-function gameStep(L,n,t,left,sx){const bar=Math.floor(n/16),s=n%16,[root,tones]=GCH[bar%4],fin=L>=4;
- if(s===0){for(const m of tones)synth(t,m,sx*16,'sawtooth',L<2?.05:.035,[380,550,800,1200,2000][L],AU.pad,[-10,10]);if(n===0&&L>0)crash(t,2,.22)}
- if((L===0&&s===0)||(L===1&&(s===0||s===8||s===11))||(L>=2&&s%4===0)||(fin&&s%2===0))kick(t,L===0?.6:.85);
- if(L===0&&s%4===0)synth(t,root,sx*3,'triangle',.32,260,AU.mu);
- if(L>=1&&s%2===0)synth(t,root+(L>=3&&s%4===2?12:0),sx*1.6,'sawtooth',.2,320+L*140,AU.mu);
- if(L>=1&&s%4===2)hat(t,.09);if(L>=3&&s%2===1)hat(t,.05);if(fin&&s%2===0)hat(t,.06);
- if(L>=2&&!fin&&(s===4||s===12))snare(t);
- if(L===1&&s===12&&bar%2===1)snare(t,.25);
- if(fin){const k=(10-left)/10,v=.12+.35*k;if(left>6?s%4===0:left>3?s%2===0:true)snare(t,v);if(left<=3)snare(t+sx/2,v*.8)}
- if(L>=2){const m=tones[ARPG[s]]+12+(L>=4?12:0);synth(t,m,sx*.9,'square',.04,1500+L*350,AU.dl)}
- if(L<=1&&(s===0||s===6||s===10)&&hsh(n+bar*7)<.65){const pool=[62,65,69,72,74,77],m=pool[Math.floor(hsh(n*3.1)*pool.length)];tone(t,mf(m),1.4,'sine',.09,AU.dl);tone(t,mf(m)*2.01,.7,'sine',.025,AU.rv)}
- if(L>=3&&[0,3,6,10,12].includes(s))for(const m of tones)synth(t,m+12,sx*1.1,'sawtooth',.028,2400,AU.dl)}
-function finalRise(t){const c=AU.c,o=c.createOscillator(),g=c.createGain(),lf=c.createOscillator(),lg=c.createGain();
- const D=9;o.type='sawtooth';o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(1500,t+D);lf.frequency.setValueAtTime(4,t);lf.frequency.linearRampToValueAtTime(16,t+D);
- lg.gain.value=.04;lf.connect(lg);lg.connect(g.gain);g.gain.setValueAtTime(.02,t);g.gain.linearRampToValueAtTime(.09,t+D-.3);g.gain.linearRampToValueAtTime(.0001,t+D-.25);
- o.connect(g);g.connect(AU.dl);o.start(t);lf.start(t);o.stop(t+D);lf.stop(t+D);
- const s=c.createBufferSource(),fl=c.createBiquadFilter(),ng=c.createGain();s.buffer=AU.nb;s.loop=true;fl.type='highpass';fl.frequency.setValueAtTime(400,t);fl.frequency.exponentialRampToValueAtTime(9000,t+D-.25);
- ng.gain.setValueAtTime(.01,t);ng.gain.linearRampToValueAtTime(.26,t+D-.3);ng.gain.linearRampToValueAtTime(.0001,t+D-.25);s.connect(fl);fl.connect(ng);ng.connect(AU.mu);s.start(t);s.stop(t+D)}
-function countBeep(t,k){const m=72+(10-k)*1.5,v=k<=3?.3:.18;tone(t,mf(m),.16,'square',v,AU.mu);tone(t,mf(m)/2,.2,'sine',v,AU.mu);if(k<=3)tone(t,mf(m)*1.5,.25,'triangle',.12,AU.rv)}
-// ---- Grande Finale: D-Dur-Drop mit 140 BPM, 4 Takte, dann Schlussakkord ----
-const DSX=60/140/4,DCH=[[38,[62,66,69,74]],[33,[61,64,69,73]],[35,[62,66,71,74]],[31,[62,67,71,74]]];
-const DMEL=[[[0,74],[3,74],[6,76],[8,78],[11,76],[14,74]],[[0,73],[3,73],[6,76],[8,81],[11,78],[14,76]],[[0,74],[3,74],[6,78],[8,83],[11,81],[14,78]],[[0,79],[3,78],[6,76],[8,74],[10,76],[12,78],[14,81]]];
-function dropStep(n,t){const bar=Math.floor(n/16),s=n%16;
- if(bar>=4){if(n===64){kick(t,1);crash(t,4,.3);tone(t,55,2.5,'sine',.7,AU.mu,32);for(const m of [38,50,57,62,66,69,74,78])synth(t,m,4.5,'sawtooth',.06,2600,AU.rv,[-12,0,12])}return}
- const[root,ch]=DCH[bar];
- if(n===0){crash(t,3,.4);tone(t,60,2.2,'sine',.9,AU.mu,30);noise(t,1.5,.35,1200,.6,'lowpass',AU.mu)}
- if(s===0)for(const m of ch)synth(t,m,DSX*16,'sawtooth',.03,3200,AU.pad,[-16,-6,6,16]);
- if(s%4===0){kick(t,1);synth(t,root,DSX*2,'sine',.45,200,AU.mu)}
- if(s%4===2){synth(t,root+12,DSX*1.8,'sawtooth',.26,900,AU.mu);hat(t,.14,.12)}
- if(s===4||s===12)clap(t);if(s%2===1)hat(t,.05);
- for(const[st,m]of DMEL[bar])if(st===s){synth(t,m,DSX*2.6,'square',.07,3500,AU.dl);synth(t,m+12,DSX*2.6,'sawtooth',.035,4000,AU.dl,[-8,8])}
- if(bar===3&&s>=8&&s%2===0)snare(t,.15+.03*(s-8))}
-function dropTrack(t0,t1,at){const d0=(re-ROUND+DROP*1000)/1000;steps(t0,t1,d0,d0+DSX*65,DSX,(n,t)=>dropStep(n,at(t)))}
-function gameTrack(t0,t1,at){const rs=(re-ROUND)/1000;
- SEG.forEach(([a,bpm],L)=>{const b=L<SEG.length-1?SEG[L+1][0]:DROP-.25,sx=60/bpm/4;steps(t0,t1,rs+a,rs+b,sx,(n,t)=>gameStep(L,n,at(t),rs+SEGEND-t,sx))});
- const fr=rs+SEG[4][0];if(fr>=t0&&fr<t1)finalRise(at(fr));
- for(let k=10;k>=2;k--){const x=rs+SEGEND-k;if(x>=t0&&x<t1)countBeep(at(x),k)}}
+function gameStep(n,t,e){const sx=15/bpmAt(e),I=e/GLEN,left=GLEN-e,fin=left<=10,bar=Math.floor(n/16),s=n%16,[root,tones]=GCH[bar%4];
+ const r=(a,b)=>Math.max(0,Math.min(1,(I-a)/(b-a)));
+ if(s===0)for(const m of tones)synth(t,m,sx*16,'sawtooth',.05-.015*I,350+I*1900,AU.pad,[-10,10]);
+ const kv=r(.03,.35);if(kv>0&&(s===0||(I>.22&&s===8)||(I>.45&&s%4===0)||(fin&&s%2===0)))kick(t,.35+.6*kv);
+ if(I<.25&&s%4===0)synth(t,root,sx*3,'triangle',.3*(1-r(.1,.25))+.01,260,AU.mu);
+ const bv=r(.12,.45);if(bv>0&&s%2===0)synth(t,root+(I>.7&&s%4===2?12:0),sx*1.6,'sawtooth',.22*bv,300+I*700,AU.mu);
+ const hv=r(.2,.5);if(hv>0&&s%4===2)hat(t,.09*hv);const h2=r(.55,.8);if(h2>0&&s%2===1)hat(t,.05*h2);
+ const sv=r(.4,.6);if(sv>0&&!fin&&(s===4||s===12))snare(t,.45*sv);
+ const av=r(.3,.6);if(av>0)synth(t,tones[ARPG[s]]+12+(I>.8?12:0),sx*.9,'square',.045*av,1400+I*1600,AU.dl);
+ const bl=1-r(.3,.6);if(bl>0&&(s===0||s===6||s===10)&&hsh(n)<.6){const pool=[62,65,69,72,74,77],m=pool[Math.floor(hsh(n*3.1)*pool.length)];tone(t,mf(m),1.4,'sine',.09*bl,AU.dl);tone(t,mf(m)*2.01,.7,'sine',.025*bl,AU.rv)}
+ const st=r(.65,.85);if(st>0&&[0,3,6,10,12].includes(s))for(const m of tones)synth(t,m+12,sx*1.1,'sawtooth',.028*st,2400,AU.dl);
+ if(fin){const k=1-left/10;if(left>6?s%4===0:left>3?s%2===0:true)snare(t,.15+.35*k);if(left<=3){snare(t+sx/2,.4);hat(t,.12)}
+  if(s%4===0)tone(t,55,.3,'sine',.35+.45*k,AU.mu,35)}}
+function finalRise(t,D){const c=AU.c,o=c.createOscillator(),g=c.createGain(),lf=c.createOscillator(),lg=c.createGain();
+ o.type='sawtooth';o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(1600,t+D);lf.frequency.setValueAtTime(4,t);lf.frequency.linearRampToValueAtTime(18,t+D);
+ lg.gain.value=.04;lf.connect(lg);lg.connect(g.gain);g.gain.setValueAtTime(.02,t);g.gain.linearRampToValueAtTime(.1,t+D-.05);g.gain.linearRampToValueAtTime(.0001,t+D);
+ o.connect(g);g.connect(AU.dl);o.start(t);lf.start(t);o.stop(t+D+.05);lf.stop(t+D+.05);
+ const s=c.createBufferSource(),fl=c.createBiquadFilter(),ng=c.createGain();s.buffer=AU.nb;s.loop=true;fl.type='highpass';fl.frequency.setValueAtTime(400,t);fl.frequency.exponentialRampToValueAtTime(9000,t+D);
+ ng.gain.setValueAtTime(.01,t);ng.gain.linearRampToValueAtTime(.28,t+D-.05);ng.gain.linearRampToValueAtTime(.0001,t+D);s.connect(fl);fl.connect(ng);ng.connect(AU.mu);s.start(t);s.stop(t+D+.05)}
+// Countdown: 10–4 steigende Pieptöne, 3–2–1 mit vollem Einschlag
+function countBeep(t,k){const m=72+(10-k)*1.5;
+ if(k>3){const v=.16+(10-k)*.02;tone(t,mf(m),.16,'square',v,AU.mu);tone(t,mf(m)/2,.2,'sine',v,AU.mu);return}
+ const p=mf(76+(3-k)*4);kick(t,1);crash(t,1.2,.25+.05*(3-k));tone(t,48,.8,'sine',.9,AU.mu,28);noise(t,.5,.35,700,.6,'lowpass',AU.mu);
+ for(const q of [1,1.5,2])tone(t,p*q,.45,'square',.13,AU.mu);tone(t,p/2,.5,'sawtooth',.22,AU.mu);tone(t,p*2,.6,'triangle',.12,AU.rv)}
+// Bei 0: grosser Akkord, 5 s stehen lassen, dann langsam ausblenden
+function finaleChord(t){const c=AU.c;kick(t,1);crash(t,6,.4);tone(t,50,3,'sine',1,AU.mu,28);noise(t,2,.35,900,.5,'lowpass',AU.mu);
+ const out=c.createGain(),fl=c.createBiquadFilter();fl.type='lowpass';fl.frequency.setValueAtTime(700,t);fl.frequency.exponentialRampToValueAtTime(5200,t+.5);fl.frequency.setValueAtTime(5200,t+5);fl.frequency.exponentialRampToValueAtTime(350,t+10);
+ out.gain.setValueAtTime(.0001,t);out.gain.exponentialRampToValueAtTime(1,t+.03);out.gain.setValueAtTime(1,t+5);out.gain.exponentialRampToValueAtTime(.0001,t+10);
+ fl.connect(out);out.connect(AU.mu);out.connect(AU.rv);
+ for(const m of [38,50,57,62,66,69,74,78,81])for(const d of m<45?[0]:[-14,-5,5,14]){const o=c.createOscillator(),g=c.createGain();o.type=m<45?'sine':'sawtooth';o.frequency.value=mf(m);o.detune.value=d;
+  g.gain.value=m<45?.35:.02;o.connect(g);g.connect(fl);o.start(t);o.stop(t+10.1)}}
+function gameTrack(t0,t1,at){const rs=(re-ROUND)/1000,e0=Math.max(0,t0-rs),e1=Math.min(GLEN-GAP,t1-rs);
+ if(e1>e0)for(let n=Math.ceil(stepsAt(e0)-1e-9);;n++){const e=eOfStep(n);if(e>=e1)break;if(e>=e0)gameStep(n,at(rs+e),e)}
+ const fr=rs+GLEN-10;if(fr>=t0&&fr<t1)finalRise(at(fr),10-GAP);
+ for(let k=10;k>=1;k--){const x=rs+GLEN-k;if(x>=t0&&x<t1)countBeep(at(x),k)}
+ const fe=rs+GLEN;if(fe>=t0&&fe<t1)finaleChord(at(fe))}
 // ---- Pause vor der Runde: tiefes Brummen und Ticken bis zum Start ----
 function breakTrack(t0,t1,at){const st=(re-ROUND)/1000;if(t0>st+1)return;
  for(let k=1;k<=8;k++){const x=st-k;if(x<t0||x>=t1)continue;const t=at(x);
@@ -369,11 +386,11 @@ function sched(){const c=AU.c;if(!c||c.state!=='running')return;
  AU.off=AU.off===undefined||Math.abs(AU.off-off)>.15?off:AU.off+(off-AU.off)*.05;
  const t1=nowS+.2;let t0=AU.lastT||nowS;if(t0<nowS-.5||t0>t1)t0=nowS;AU.lastT=t1;
  const at=x=>Math.max(c.currentTime+.005,x+AU.off);
- const nowMs=sharedNow(),endFade=playing&&nowMs>re+4500;
+ const nowMs=sharedNow(),endFade=playing&&nowMs>re+10000;
  fadeTo('L',!playing||endFade?1:0,!playing||endFade?1.3:.35);fadeTo('G',playing&&!endFade?1:0,endFade?1.1:.3);
  if(!musicOn)return;
  if(AU.lv.L>0||AU.L.g.gain.value>.01){useBus(AU.L);steps(t0,t1,0,Infinity,LSX,(n,t)=>lobbyStep(n,at(t)))}
- if(playing&&(AU.lv.G>0||AU.G.g.gain.value>.01)){useBus(AU.G);breakTrack(t0,t1,at);gameTrack(t0,t1,at);dropTrack(t0,t1,at)}
+ if(playing&&(AU.lv.G>0||AU.G.g.gain.value>.01)){useBus(AU.G);breakTrack(t0,t1,at);gameTrack(t0,t1,at)}
  if(playing&&danger>.15&&c.currentTime>(AU.hb||0)){const t=c.currentTime+.05;tone(t,70,.14,'sine',.5*danger,AU.m,40);tone(t+.2,62,.12,'sine',.35*danger,AU.m,38);AU.hb=t+1-.45*danger}}
 function sfx(k){const c=AU.c;if(!c)return;const t=c.currentTime;
  if(k==='pick'){tone(t,660,.12,'square',.12);tone(t+.08,990,.18,'square',.12)}
@@ -581,11 +598,9 @@ function hud(ents){const role=$('role');
  $('mode').textContent=(mp?'Online · '+ents.length+' Spieler · Code '+room.code:room?'Warte auf Freunde · '+netInfo():'Solo mit Bots')+(empOn()?' · EMP!':'');
  const b=$('board');b.replaceChildren(...ents.map(e=>{const li=document.createElement('li'),i=document.createElement('i');i.style.background=e.col;
   li.append(i,document.createTextNode((e===me?'Du':e.name)+' · '+e.tg+'× gefangen'));if(e.it){const t=document.createElement('b');t.textContent=' ES';li.append(t)}return li}));
- const rs=$('res');if(phase==='break'||phase==='over'){rs.classList.remove('off');const h=document.createElement('h2'),p=document.createElement('p'),n=document.createElement('p');
-  if(phase==='over'&&lastRes){h.textContent='Runde vorbei!';p.className='lose';p.textContent=lastRes.loser?(lastRes.loser==='Du'?'Du warst am Ende ES – verloren!':lastRes.loser+' war am Ende ES – verloren!'):'';
-   const l=document.createElement('p');l.textContent=lastRes.rows.map(r=>r[0]+': '+r[1]+'×').join(' · ');
-   n.textContent=(room?'Zurück in die Lobby in ':'Neue Runde in ')+Math.max(0,Math.ceil((re+POST-sharedNow())/1000))+' s';rs.replaceChildren(h,p,l,n)}
-  else{h.textContent='Gleich geht’s los!';p.textContent='Lauft weg, die Fängerin wartet noch.';n.textContent='Start in '+left+' s';rs.replaceChildren(h,p,n)}}else rs.classList.add('off')}
+ const rs=$('res');if(phase==='over'){rs.classList.remove('off');const b=$('rBtn');if(b&&b.hidden&&performance.now()-resT>5000)b.hidden=false}
+ else if(phase==='break'){rs.className='';const h=document.createElement('h2'),p=document.createElement('p'),n=document.createElement('p');
+  h.textContent='Gleich geht’s los!';p.textContent='Lauft weg, die Fängerin wartet noch.';n.textContent='Start in '+left+' s';rs.replaceChildren(h,p,n)}else rs.classList.add('off')}
 
 /* ---------- Hauptschleife ---------- */
 let last=performance.now();
