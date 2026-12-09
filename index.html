@@ -57,7 +57,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--y);outline-offs
 #joinRow{display:flex;gap:8px;margin-top:12px}
 #joinRow input{flex:1;font:18px 'Rubik Mono One',Rubik,sans-serif;letter-spacing:.25em;text-transform:uppercase}
 #join{min-height:50px;padding:0 18px;border-radius:12px;border:2px solid var(--y);background:transparent;color:var(--y);font:600 16px Rubik,sans-serif;cursor:pointer}
-#joinRow.hot #join{background:var(--y);color:#1a1206}
+#joinRow.hot{margin:0 0 4px}#joinRow.hot #join{background:var(--y);color:#1a1206;font:18px 'Rubik Mono One',Rubik,sans-serif;padding:0 22px}
 .link{margin-top:8px;background:none;border:0;color:var(--ink);opacity:.75;text-decoration:underline;font:14px Rubik,sans-serif;min-height:44px;cursor:pointer}
 #share{position:fixed;top:56px;left:10px;display:grid;gap:1px;text-align:left;background:rgba(16,13,9,.85);border:2px solid var(--y);color:var(--y);border-radius:12px;padding:6px 12px;font:15px 'Rubik Mono One',Rubik,sans-serif;cursor:pointer}
 #share small{font:12px Rubik,sans-serif;color:var(--ink);opacity:.8}
@@ -82,6 +82,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--y);outline-offs
   <p id="net">Erstelle ein Spiel und schick deinen Freunden den Link, oder tritt mit einem Code bei.</p>
   <p class="help">Bewegen: WASD/Pfeile oder linker Daumen. Leuchten: Maus oder rechter Daumen. Licht aus: F. Goodie benutzen: Leertaste.</p>
   <p class="help">Runden dauern 3 Minuten. Wer am Ende ES ist, verliert. Goodies: Rauchbombe (alles grau), EMP (alle Lampen 5 s aus), Turbo.</p>
+  <p class="help">Version 4</p>
 </div></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
@@ -279,34 +280,32 @@ function attachRoom(r){room=r;
     fx:arr(q.fx,6).filter(f=>f.k==='s'||f.k==='e').map(f=>({k:f.k,x:num(f.x),y:num(f.y),t:num(f.t)})),
     name:(typeof q.n==='string'?q.n:'Gast').slice(0,14)||'Gast',col:cleanCol(q.c)}}
   for(const p of ch.left)remotes.delete(p.peer)})}
-/* Online-Raum über einen öffentlichen MQTT-Server (WebSocket über TLS): klappt in fast jedem Netz, kein Host nötig */
+/* Online-Raum: jedes Gerät verbindet sich gleichzeitig mit allen öffentlichen MQTT-Servern und sendet über alle.
+   So reicht ein gemeinsamer Server, damit sich zwei Spieler sehen. Doppelte Nachrichten werden über eine Laufnummer aussortiert. */
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
-function tryBroker(url,id,will){return new Promise((ok,no)=>{let c;try{c=mqtt.connect(url,{clientId:'tyi_'+id,clean:true,connectTimeout:6000,reconnectPeriod:0,keepalive:20,will})}catch(e){no(e);return}
- const t=setTimeout(()=>{try{c.end(true)}catch(e){}no('timeout')},7000);
- c.once('connect',()=>{clearTimeout(t);ok(c)});c.once('error',e=>{clearTimeout(t);try{c.end(true)}catch(_){}no(e)})})}
 async function netRoom(code){
  if(!window.mqtt)throw'lib';
  const myId=Math.random().toString(36).slice(2,10),base='tagyoureit/v1/'+code+'/',dec=new TextDecoder();
- const others=new Map(),hs=[],cs=[];let mine={},isConn=false,client=null;
+ const others=new Map(),lastSq=new Map(),hs=[],cs=[],clients=[];let mine={},isConn=false,seq=0;
  const P=(id,p)=>({peer:id,sameTab:id===myId,kind:'viewer',presence:p||{}});
  const all=()=>[P(myId,mine),...[...others].map(([i,p])=>P(i,p))];
  const notify=(upd,left)=>{const ch={peers:all(),joined:[],updated:upd.map(i=>P(i,others.get(i))),left:left.map(i=>P(i))};for(const h of hs)h(ch)};
- const setC=c=>{if(c===isConn)return;isConn=c;for(const h of cs)h(c)};
- const will={topic:base+'bye/'+myId,payload:'1',qos:0,retain:false};
- for(const url of BROKERS){try{client=await tryBroker(url,myId,will);break}catch(e){}}
- if(!client)throw'timeout';
- client.options.reconnectPeriod=2000;
- const pub=()=>{if(client.connected)client.publish(base+'p/'+myId,JSON.stringify(mine))};
- const hello=()=>{client.subscribe([base+'p/+',base+'bye/+',base+'hi/+'],()=>client.publish(base+'hi/'+myId,'1'))};
- client.on('message',(topic,buf)=>{const parts=topic.split('/'),kind=parts[3],id=parts[4];if(!id||id===myId)return;
-  if(kind==='p'){let d;try{d=JSON.parse(typeof buf==='string'?buf:dec.decode(buf))}catch(e){return}if(!d||typeof d!=='object'||Array.isArray(d))return;others.set(id,d);notify([id],[])}
-  else if(kind==='bye'){if(others.delete(id))notify([],[id])}
-  else if(kind==='hi')pub()});
- client.on('connect',()=>{setC(true);hello()});
- client.on('close',()=>setC(false));client.on('offline',()=>setC(false));
- addEventListener('pagehide',()=>{try{client.publish(base+'bye/'+myId,'1');client.end()}catch(e){}});
- setC(true);hello();
- return{code,connected:()=>isConn,
+ const recount=()=>{const c=clients.some(x=>x.connected);if(c!==isConn){isConn=c;for(const h of cs)h(c)}};
+ let last='';const pub=()=>{mine.sq=++seq;last=JSON.stringify(mine);for(const c of clients)if(c.connected)c.publish(base+'p/'+myId,last)};
+ const onMsg=(topic,buf)=>{const parts=topic.split('/'),kind=parts[3],id=parts[4];if(!id||id===myId)return;
+  if(kind==='p'){let d;try{d=JSON.parse(typeof buf==='string'?buf:dec.decode(buf))}catch(e){return}if(!d||typeof d!=='object'||Array.isArray(d))return;
+   const sq=num(d.sq);if(sq&&sq<=(lastSq.get(id)||0))return;lastSq.set(id,sq);others.set(id,d);notify([id],[])}
+  else if(kind==='bye'){lastSq.delete(id);if(others.delete(id))notify([],[id])}
+  else if(kind==='hi'&&last){for(const c of clients)if(c.connected)c.publish(base+'p/'+myId,last)}};
+ BROKERS.forEach((url,i)=>{let c;try{c=mqtt.connect(url,{clientId:'tyi_'+myId+'_'+i,clean:true,connectTimeout:8000,reconnectPeriod:4000,keepalive:20,
+   will:{topic:base+'bye/'+myId,payload:'1',qos:0,retain:false}})}catch(e){return}
+  c.on('connect',()=>{c.subscribe([base+'p/+',base+'bye/+',base+'hi/+'],()=>{c.publish(base+'hi/'+myId,'1');if(last)c.publish(base+'p/'+myId,last)});recount()});
+  c.on('close',recount);c.on('offline',recount);c.on('error',()=>{});c.on('message',onMsg);clients.push(c)});
+ try{await new Promise((ok,no)=>{const t=setTimeout(()=>{clearInterval(k);no('timeout')},12000),k=setInterval(()=>{if(clients.some(c=>c.connected)){clearTimeout(t);clearInterval(k);ok()}},100)})}
+ catch(e){for(const c of clients)try{c.end(true)}catch(_){}throw e}
+ addEventListener('pagehide',()=>{for(const c of clients)try{c.publish(base+'bye/'+myId,'1');c.end()}catch(e){}});
+ recount();
+ return{code,connected:()=>isConn,servers:()=>clients.filter(c=>c.connected).length,
   presence(p){Object.assign(mine,p);for(const k in mine)if(mine[k]===null)delete mine[k];pub();return Promise.resolve()},
   onPeers(h){hs.push(h);setTimeout(()=>h({peers:all(),joined:all(),left:[],updated:[]}),0);return()=>{}},
   onConnection(h){cs.push(h);setTimeout(()=>h(isConn),0);return()=>{}}}}
@@ -411,7 +410,7 @@ function hud(ents){const role=$('role');
  else{const i=ents.find(e=>e.it);role.className='pill';role.textContent=i?'Renn! '+i.name+' ist ES':'Warte auf Mitspieler …'}
  const left=Math.max(0,Math.ceil(((phase==='break'?re-ROUND:re)-Date.now())/1000)),tEl=$('time');
  tEl.textContent=(phase==='break'?'Start in ':'')+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');tEl.className='pill'+(phase==='play'&&left<=20?' low':'');
- $('mode').textContent=(mp?'Online · '+ents.length+' Spieler':'Solo mit Bots · '+netInfo())+(empOn()?' · EMP!':'');
+ $('mode').textContent=(mp?'Online · '+ents.length+' Spieler · Code '+room.code:room?'Warte auf Freunde · '+netInfo():'Solo mit Bots')+(empOn()?' · EMP!':'');
  const b=$('board');b.replaceChildren(...ents.map(e=>{const li=document.createElement('li'),i=document.createElement('i');i.style.background=e.col;
   li.append(i,document.createTextNode((e===me?'Du':e.name)+' · '+e.tg+'× gefangen'));if(e.it){const t=document.createElement('b');t.textContent=' ES';li.append(t)}return li}));
  const rs=$('res');if(phase==='break'){rs.classList.remove('off');const h=document.createElement('h2'),p=document.createElement('p'),n=document.createElement('p');
@@ -455,7 +454,9 @@ const nm=$('nm'),codeIn=$('code');nm.value=myName;setMusic(musicOn);
 $('sw').replaceChildren(...COLS.map(c=>{const b=document.createElement('button');b.style.background=c;b.setAttribute('aria-label','Farbe '+c);b.setAttribute('aria-pressed',c===myCol);
  b.onclick=()=>{myCol=c;for(const x of $('sw').children)x.setAttribute('aria-pressed',x===b)};return b}));
 const CODECH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',newCode=()=>Array.from({length:4},()=>CODECH[Math.floor(Math.random()*CODECH.length)]).join('');
-const h0=(location.hash||'').slice(1).toUpperCase();if(/^[A-Z0-9]{4}$/.test(h0)){codeIn.value=h0;$('joinRow').classList.add('hot');setNet('Du wurdest eingeladen! Name eingeben und auf Beitreten tippen.')}
+const h0=(location.hash||'').slice(1).toUpperCase();
+if(/^[A-Z0-9]{4}$/.test(h0)){codeIn.value=h0;const jr=$('joinRow'),go=$('go');jr.classList.add('hot');go.parentNode.insertBefore(jr,go);go.className='link';go.textContent='Stattdessen eigenes Spiel erstellen';$('join').textContent='Beitreten';
+ setNet('Du wurdest in Spiel '+h0+' eingeladen! Name eingeben und auf Beitreten tippen.')}
 function setNet(t){$('net').textContent=t}
 const errText=e=>e==='lib'?'Netzwerk-Teil nicht geladen. Lade die Seite neu.':'Kein Spiel-Server erreichbar. Prüf deine Internetverbindung und versuch es nochmal.';
 function prep(){myName=(nm.value.trim()||'Spieler').slice(0,14);try{localStorage.setItem('tag.name',myName);localStorage.setItem('tag.col',myCol)}catch(e){}
@@ -473,7 +474,7 @@ codeIn.addEventListener('keydown',e=>{if(e.key==='Enter')joinGame()});
 $('share').addEventListener('click',async()=>{if(!room)return;const url=location.origin+location.pathname+'#'+room.code,text="Spiel mit mir Tag, You're It! Code: "+room.code;
  try{if(navigator.share){await navigator.share({title:"Tag, You're It",text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(url);flash('Link kopiert!',false)}catch(e){flash(url,false)}});
-function netInfo(){if(!room)return'offline';return conn?'Code '+room.code+' · warte auf Freunde':'getrennt'}
+function netInfo(){if(!room)return'offline';return conn?'Code '+room.code+' · '+room.servers()+'/3 Server':'Code '+room.code+' · getrennt'}
 }
 </script>
 </body></html>
