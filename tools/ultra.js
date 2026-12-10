@@ -167,3 +167,59 @@ const _aniDraw3=aniDraw;aniDraw=()=>{_aniDraw3();for(const a of U.zoo){if(!inVie
   ctx.restore()}};
 const _xWorld3=xWorld;xWorld=v=>{_xWorld3(v);for(const r of U.rings)if(r.g){const a=tm-r.t;if(a<2){ctx.fillStyle=`rgba(140,255,80,${.35*(1-a/2)})`;ctx.beginPath();ctx.arc(r.x,r.y,T*1.9*Math.min(1,a*3),0,7);ctx.fill()}}};
 const _xScreen3=xScreen;xScreen=v=>{_xScreen3(v);if(U.poop>1.2){ctx.fillStyle=`rgba(240,240,230,${Math.min(.9,(U.poop-1.2)*.6)})`;ctx.beginPath();ctx.ellipse(W*.7,H*.3,38,28,.4,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(W*.7+28,H*.3+30,9,7,0,0,7);ctx.fill()}};
+/* ---- build 4: banana peels, disco fountains, fireworks finale, ice-cream truck, raccoon thieves ---- */
+U.disco=[];U.truck=null;U.spin=0;U.icCd=0;U.jT=0;U.fwK=-1;
+FXK.push('b');
+const _startFx4=startFx;startFx=(k,x,y)=>{_startFx4(k,x,y);if(k==='b'&&uRun())tone(AU.c.currentTime,700,.12,'triangle',.06,null,400)};
+const _xMap4=xMap;xMap=()=>{_xMap4();U.disco=[];for(let i=0;i<GW*GH;i++)if(grid[i]===5)U.disco.push({x:(i%GW+.5)*T,y:(Math.floor(i/GW)+.5)*T});
+ let best=null;for(let x=1;x<GW-1;x++){let s=-1;for(let y=0;y<=GH;y++){const ok=y<GH&&ground[y*GW+x]===1&&!grid[y*GW+x];if(ok&&s<0)s=y;if(!ok&&s>=0){if(y-s>=10&&(!best||y-s>best.n))best={x,y0:s,n:y-s};s=-1}}}
+ U.truck=best?{x:(best.x+.5)*T,y0:(best.y0+1.5)*T,y1:(best.y0+best.n-1.5)*T,y:0,dir:1}:null};
+const discoOn=now=>playing&&phase==='play'&&((now-gs-COUNT)%40000)>30000;
+const fwOn=now=>playing&&phase==='play'&&re-now<25000&&re-now>4000;
+function fwBursts(now){const o=[];if(!fwOn(now))return o;const k=Math.floor(now/1500);for(let j=k-1;j<=k;j++){const r=rng(j*7+11);for(let n=0;n<2;n++){const t0=j*1500+r()*700,a=now-t0;
+  if(a>=0&&a<1600)o.push({x:(2+r()*(GW-4))*T,y:(2+r()*(GH-4))*T,a,col:['255,80,200','80,230,255','255,211,80','160,255,120','255,90,70'][Math.floor(r()*5)],id:j*2+n})}}return o}
+function truckPos(now){const m=U.truck;if(!m)return null;const len=m.y1-m.y0,per=len/85,u=(now/1000)%(per*2);return u<per?{y:m.y0+len*u/per,dir:1}:{y:m.y1-len*(u-per)/per,dir:-1}}
+const JING=[784,880,784,659,698,784,880,0,880,988,1047,988,880,784,0,0];
+const _xTick4=xTick;xTick=(dt,others,ents)=>{_xTick4(dt,others,ents);const now=sharedNow(),au=uRun();
+ // banana peels
+ if(U.spin>0){U.spin-=dt;me.a+=dt*16}
+ for(const f of effects){if(f.k!=='b'||f.used||age(f)<1200||age(f)>40000)continue;
+  if(me.cv<0&&Math.hypot(me.x-f.x,me.y-f.y)<16){f.used=1;U.stun=Math.max(U.stun,1.2);U.spin=1.1;U.shake=10;flash('SLIPPED!',true);if(au){noise(AU.c.currentTime,.3,.3,2500,1);tone(AU.c.currentTime,900,.6,'sine',.1,null,200)}continue}
+  for(const b of bots)if(Math.hypot(b.x-f.x,b.y-f.y)<16){f.used=1;b.frz=Math.max(b.frz,b.it?b.frz:0);b.x+=30;collideWalls(b);b.next=null;break}}
+ // disco beat
+ if(discoOn(now)&&au){const k=Math.floor(now/500);if(k!==U.dk){U.dk=k;for(const d of U.disco){const g=pd(d.x,d.y,T*16);if(g){tone(AU.c.currentTime,60,.25,'sine',.5,g,40);if(k%2)noise(AU.c.currentTime,.05,.2,8000,1,'highpass',g)}}}}
+ // fireworks
+ for(const b of fwBursts(now))if(b.a<60&&U.fwK!==b.id){U.fwK=b.id;if(au){const g=pd(b.x,b.y,T*30);if(g){noise(AU.c.currentTime,1.2,.6,180,.8,'lowpass',g);noise(AU.c.currentTime+.05,.8,.25,3000,.5,'highpass',g)}}}
+ // ice-cream truck
+ const tp=truckPos(now);if(tp&&U.truck){U.truck.y=tp.y;U.truck.dir=tp.dir;const m=U.truck;if(U.icCd>0)U.icCd-=dt;
+  if(au&&(U.jT-=dt)<=0){U.jT=.2;const n=JING[Math.floor(now/200)%JING.length],g=n&&pd(m.x,m.y,T*16);if(g)tone(AU.c.currentTime,n,.17,'triangle',.12,g,n)}
+  if(me.cv<0&&U.icCd<=0&&Math.abs(me.x-m.x)<34&&Math.abs(me.y-m.y)<44&&phase==='play'){U.icCd=25;if(!item){item='speed';updItem()}else me.spT=Math.max(me.spT,4);flash('Free ice cream! TURBO',false);burst(me.x,me.y,'255,170,220',20);sfx('pick')}}};
+// raccoon thieves: taken out of the normal animal brain while they are on a job
+const _aniTick4=aniTick;aniTick=(dt,others)=>{const all=ANI.a;ANI.a=all.filter(a=>!a.job);_aniTick4(dt,others);ANI.a=all;if(!me)return;
+ for(const a of all){if(a.k!=='raccoon')continue;a.jc=(a.jc||0)-dt;
+  if(!a.job&&item&&phase==='play'&&a.jc<=0&&me.cv<0&&Math.hypot(a.x-me.x,a.y-me.y)<T*5){a.job='steal';a.jt=6}
+  if(!a.job)continue;a.ph+=dt;a.jt-=dt;const d=Math.hypot(me.x-a.x,me.y-a.y);
+  if(a.job==='steal'){if(!item||a.jt<=0){a.job=null;a.jc=15;continue}aniMove(a,me.x,me.y,190,dt,false);
+   if(d<20){a.loot=item;item=null;updItem();a.job='run';a.jt=8;flash('A raccoon stole your '+ITEMS[a.loot].n+'!',true);aniSnd('chatter',a.x,a.y)}}
+  else{const q=d||1;aniMove(a,a.x+(a.x-me.x)/q*T,a.y+(a.y-me.y)/q*T,a.jt>7.1?260:165,dt,false);
+   if(d<22&&me.cv<0&&a.jt<7.1){if(!item){item=a.loot;updItem()}flash('Got it back!',false);burst(a.x,a.y,'255,211,107',16);a.loot=null;a.job=null;a.jc=30}
+   else if(a.jt<=0){a.loot=null;a.job=null;a.jc=30;a.hx=a.x;a.hy=a.y}}}};
+// drawn in the dynamic layer: only visible in light
+const _aniDraw4=aniDraw;aniDraw=()=>{_aniDraw4();
+ for(const f of effects){if(f.k!=='b'||f.used||age(f)>40000||!inView(f.x,f.y,20))continue;ctx.save();ctx.translate(f.x,f.y);ctx.rotate((f.a0||0));ctx.strokeStyle='#f5d63a';ctx.lineWidth=5;ctx.lineCap='round';
+  ctx.beginPath();ctx.arc(0,-6,9,.4,2.7);ctx.stroke();ctx.strokeStyle='#6b4a1a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-8,-2);ctx.lineTo(-11,3);ctx.moveTo(8,-2);ctx.lineTo(11,3);ctx.stroke();ctx.restore()}
+ for(const a of ANI.a)if(a.loot&&inView(a.x,a.y,20)){ctx.fillStyle=ITEMS[a.loot].c;ctx.beginPath();ctx.arc(a.x,a.y-12,5,0,7);ctx.fill()}
+ const m=U.truck;if(m&&inView(m.x,m.y,60)){ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m.dir>0?Math.PI/2:-Math.PI/2);ctx.fillStyle='rgba(0,0,0,.4)';ctx.fillRect(-30,-15,64,34);
+  ctx.fillStyle='#ffd0e6';ctx.fillRect(-32,-17,64,34);ctx.fillStyle='#ff6fae';ctx.fillRect(-32,-17,64,7);ctx.fillRect(-32,10,64,7);ctx.fillStyle='#9fd8ff';ctx.fillRect(18,-13,10,26);
+  ctx.fillStyle='#e8b060';ctx.beginPath();ctx.moveTo(-14,4);ctx.lineTo(-8,-10);ctx.lineTo(-2,4);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-8,-10,6,0,7);ctx.fill();ctx.fillStyle='#ff6fae';ctx.beginPath();ctx.arc(-8,-14,3.5,0,7);ctx.fill();ctx.restore()}};
+// lights: disco spots and fireworks
+const _xLights4=xLights;xLights=()=>{const L=_xLights4(),now=sharedNow();
+ if(discoOn(now))for(const d of U.disco)if(inView(d.x,d.y,T*4))for(let k=0;k<3;k++){const a=tm*2.2+k*2.09;L.push({x:d.x+Math.cos(a)*T*1.8,y:d.y+Math.sin(a)*T*1.8,amb:T*1.3,p:null})}
+ for(const b of fwBursts(now))if(b.a<900&&inView(b.x,b.y,T*4))L.push({x:b.x,y:b.y,amb:T*3.6*(1-b.a/900),p:null});return L};
+const _xWorld4=xWorld;xWorld=v=>{_xWorld4(v);const now=sharedNow();ctx.globalCompositeOperation='lighter';
+ if(discoOn(now))for(const d of U.disco){if(!inView(d.x,d.y,T*4))continue;const cs=['255,60,200','60,220,255','255,220,60'];for(let k=0;k<3;k++){const a=tm*2.2+k*2.09,x=d.x+Math.cos(a)*T*1.8,y=d.y+Math.sin(a)*T*1.8,g=ctx.createRadialGradient(x,y,0,x,y,T*1.3);
+  g.addColorStop(0,`rgba(${cs[k]},.35)`);g.addColorStop(1,`rgba(${cs[k]},0)`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,T*1.3,0,7);ctx.fill()}}
+ for(const b of fwBursts(now)){if(!inView(b.x,b.y,T*4))continue;const r=rng(b.id),k=b.a/1600;for(let i=0;i<28;i++){const an=i/28*6.283+r()*.2,d=T*3*(1-Math.pow(1-Math.min(1,b.a/700),2))*(.8+r()*.3);
+  ctx.fillStyle=`rgba(${b.col},${1-k})`;ctx.fillRect(b.x+Math.cos(an)*d-2,b.y+Math.sin(an)*d+k*20-2,4,4)}}
+ ctx.globalCompositeOperation='source-over'};
+const _xMini4=xMini;xMini=x=>{_xMini4(x);if(discoOn(sharedNow())){x.fillStyle=`hsl(${(tm*200)%360},100%,60%)`;for(const d of U.disco)x.fillRect(d.x/16-2,d.y/16-2,4,4)}};
