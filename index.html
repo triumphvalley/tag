@@ -111,8 +111,8 @@ body:not(.play) :is(#hud,#board,#ctl){display:none}
   <button id="solo" class="link">Practice alone against bots</button>
   <p id="net">Create a game and send your friends the link, or join with a code.</p>
   <p class="help">Move: WASD/arrows or left thumb. Aim light: mouse or right thumb. Light off: F. Use goodie: Space. Steal a car: C.</p>
-  <p class="help">Every game is a new city. Water slows you down, ice is slippery. Rounds last 1:30. Whoever is IT at the end loses. Goodies: smoke bomb (everything goes grey), EMP (all lights off for 5 s), turbo.</p>
-  <p class="help">Version 18</p>
+  <p class="help">Every game is a new city. Water slows you down, ice is slippery. Rounds last 1:30. Whoever is IT at the end loses, everyone else wins. Goodies: smoke bomb (everything goes grey), EMP (all lights off for 5 s), turbo.</p>
+  <p class="help">Version 19</p>
 </div></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
@@ -342,7 +342,7 @@ setInterval(()=>{if(AU.c&&AU.c.state!=='running')audioWake()},700);
 for(const ev of ['pointerdown','touchend','keydown'])addEventListener(ev,()=>{if(AU.c&&AU.c.state!=='running')audioWake()},{passive:true});
 function tagFx(o,isMe){flash("Tag, you're it!",isMe);const m=$('msg'),sub=document.createElement('small');sub.textContent=isMe?'('+(myName||'You')+')':'('+o+')';m.append(sub);if(isMe)play('tag')}
 function roundResult(view){const it=view.find(e=>e.it),nm=e=>e===me?'You':e.name,cand=view.filter(e=>e!==it);
- const best=cand.length?Math.min(...cand.map(e=>e.tg)):0,win=cand.filter(e=>e.tg===best);
+ const win=cand;
  lastRes={loser:it?nm(it):null,win:win.map(nm),meWon:win.includes(me),rows:view.map(e=>[nm(e),e.tg]).sort((a,b)=>a[1]-b[1])};
  const rs=$('res'),k=document.createElement('p'),w=document.createElement('div'),l=document.createElement('p'),list=document.createElement('p'),b=document.createElement('button');
  k.className='rk';k.textContent=lastRes.meWon?'You won!':'Winner';w.className='rw';w.textContent=lastRes.win.length?lastRes.win.join(' & '):'–';

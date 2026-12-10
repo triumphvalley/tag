@@ -7,7 +7,7 @@ A multiplayer game of tag in the dark: a top-down view of a city at night, visib
 - **Create a lobby**, send friends the link with the code, wait until everyone is there, then **start the game**. Or **join** with a code.
 - Controls: WASD/arrow keys + mouse; on a phone, left thumb to move, right thumb to aim the light.
 - `F` light on/off, `Space` use goodie, `M` music.
-- Rounds last 1:30. Whoever is IT at the end loses. The winner is shown big; after 5 seconds a button takes you back to the lobby.
+- Rounds last 1:30. Whoever is IT at the end loses, everyone else wins. The winner is shown big; after 5 seconds a button takes you back to the lobby.
 - Water slows you down, ice is slippery (cars drift on it).
 - Spatial sound: water waves and conveyor-belt machinery get louder the closer you are and come from the left or right; wading through water splashes for real. You hear other players' footsteps, splashes and car engines with distance and direction, so you can tell where they are in the dark. Plus surface footsteps, ice sliding, wall bumps, tire screech and an automatic car horn (`H` to honk).
 - Goodies: smoke bomb, EMP (all lights and street lamps off for 5 s, rare), turbo. Your flashlight switches itself back on after 6 s.
