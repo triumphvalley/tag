@@ -28,7 +28,6 @@ rep('</style>',""".ub{margin:-4px 0 8px;font:12px 'Rubik Mono One',Rubik,sans-se
 #ulog{text-align:left;margin:12px 0 0;font-size:12px;color:#e8d6ff;background:rgba(90,30,140,.18);border:1px solid rgba(180,76,255,.4);border-radius:12px;padding:8px 12px}
 #ulog summary{cursor:pointer;font-weight:600;color:#f0d9ff;min-height:28px}#ulog ol{margin:6px 0 2px;padding-left:18px;display:grid;gap:3px}#ulog b{color:#ff9cf0}#ulog p{margin:6px 0 2px;opacity:.75}
 </style>""")
-rep('<button id="ultra" class="ultraBtn">⚡ Claude Ultra Code<small>experimental playground</small></button>','<button id="ultra" class="ultraBtn">← Back to normal mode<small>the classic game</small></button>')
 rep('<h1>Tag,<br><span>You\'re It</span></h1>','<h1>Tag,<br><span>You\'re It</span></h1><p class="ub">⚡ CLAUDE ULTRA CODE ⚡</p>')
 rep('<button id="ultra0" class="ultraBtn">⚡ Claude Ultra Code<small>experimental playground</small></button>',log+'<button id="ultra0" class="ultraBtn">← Back to normal mode<small>the classic game</small></button>')
 v=re.search(r'<p class="help">Version (\d+)</p>',s);rep(v.group(0),f'<p class="help">Version {v.group(1)} · Ultra build 3</p>')
