@@ -135,7 +135,7 @@ body:not(.play) :is(#hud,#board,#ctl,#trk){display:none}
   <p id="net">Create a game and send your friends the link, or join with a code.</p>
   <p class="help">Move: WASD/arrows or left thumb. Aim light: mouse or right thumb. Light off: F. Use goodie: Space. Steal a car: C. Dash: Shift.</p>
   <p class="help">Every game is a new city. Water slows you down, ice is slippery. Rounds last 1:30. Whoever is IT at the end loses, everyone else wins. Goodies: smoke bomb (everything goes grey), EMP (all lights off for 5 s), turbo.</p>
-  <p class="help">Version 24</p>
+  <p class="help">Version 25</p>
 </div></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
@@ -1015,7 +1015,7 @@ const errText=e=>e==='lib'?'Network library failed to load. Reload the page.':'N
 function prep(){myName=(nm.value.trim()||'Player').slice(0,14);try{localStorage.setItem('tag.name',myName);localStorage.setItem('tag.col',myCol)}catch(e){}
  audioInit();if(AU.c&&AU.c.state!=='running')AU.c.resume().catch(()=>{})}
 function begin(g,tk){me=mk(myName,myCol,fresh());playing=true;mp=false;bots=[];lastIt=null;startGame(g,tk);document.body.classList.add('play');$('start').classList.add('off');$('lobby').classList.add('off');inLobby=false;nm.blur();codeIn.blur();
- if(room){const s=$('share');s.classList.remove('off');s.firstChild.textContent='Code '+room.code;try{history.replaceState(null,'','#'+room.code)}catch(e){}}}
+ if(room){try{history.replaceState(null,'','#'+room.code)}catch(e){}}}
 let busy=false;
 async function hostGame(){if(busy)return;busy=true;prep();setNet('Creating lobby …');
  try{attachRoom(await netRoom(newCode()));isHost=true;showLobby()}catch(e){setNet(errText(e))}busy=false}
