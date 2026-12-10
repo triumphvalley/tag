@@ -1,16 +1,17 @@
 # Tag, You're It
 
-A multiplayer game of tag in the dark: a top-down view of a city at night, visible only where flashlights and street lamps shine. Every game picks one of 7 generated cities with streets, houses, parks, ponds, rivers with bridges, ice rinks, beaches with palms, gas stations, plazas with fountains, parking lots and conveyor belts.
+A multiplayer game of tag in the dark: a top-down view of a city at night. You can make out the dimmed city everywhere, but players, cars and goodies only show up where a flashlight, street lamp or lightning bolt shines. Every game picks one of 7 generated cities with streets, houses, parks, ponds, rivers with bridges, ice rinks, beaches with palms, gas stations, plazas with fountains, parking lots and conveyor belts.
 
 **Play:** https://triumphvalley.github.io/tag/
 
 - **Create a lobby**, send friends the link with the code, wait until everyone is there, then **start the game**. Or **join** with a code.
 - Controls: WASD/arrow keys + mouse; on a phone, left thumb to move, right thumb to aim the light.
-- `F` light on/off, `Space` use goodie, `M` music.
+- `F` light on/off, `Space` use goodie, `Shift` dash (Dash button on phones, 4 s cooldown), `M` music.
+- Thunderstorm: rain, and lightning that lights up the whole city (and everyone in it) for a split second. Everyone leaves glowing footprints that fade after a few seconds. From 0:45 to 0:33 a blackout kills all street lamps. A minimap top left shows the city layout and you.
 - Rounds last 1:30. Whoever is IT at the end loses, everyone else wins. The winner is shown big; after 5 seconds a button takes you back to the lobby.
 - Water slows you down, ice is slippery (cars drift on it).
 - Spatial sound: water waves and conveyor-belt machinery get louder the closer you are and come from the left or right; wading through water splashes for real. You hear other players' footsteps, splashes and car engines with distance and direction, so you can tell where they are in the dark. Plus surface footsteps, ice sliding, wall bumps, tire screech and an automatic car horn (`H` to honk).
-- Goodies: smoke bomb, EMP (all lights and street lamps off for 5 s, rare), turbo. Your flashlight switches itself back on after 6 s.
+- Goodies (only a few per round): smoke bomb, EMP (all lights and street lamps off for 5 s, rare), turbo. Your flashlight switches itself back on after 6 s.
 - Steal cars: walk up to a parked car and tap **Steal** (`C`). Cars are about twice as fast, have headlights, and tag with their whole body. Each ride has 12 s of gas; then you hop out and the car stays where you left it, for everyone.
 - Music is synced for everyone: cheerful lobby music, a mysterious in-game track that keeps getting faster and more intense, a wild countdown from 10, and a chord at 0 that holds for 5 s and fades out.
 - Three in-game tracks, picked per game for everyone: **Midnight Pursuit** (D minor, 88→152 BPM), **Neon Undertow** (E minor synthwave noir, 90→156 BPM) and **Iron Sirens** (F minor industrial, 96→164 BPM). Same build-up, countdown, drop and final chord, each with its own instruments and finale. A small display bottom left shows the track, the current BPM, an escalation meter and the stage (Intro, Creeping, Stalking, Hunting, Manhunt, Final countdown, Drop incoming, DROP!, Finale, Fade out).
@@ -22,4 +23,6 @@ Multiplayer runs over public MQTT servers (WebSocket). Anyone with the code is i
 
 `ultra.html` is a separate playground where Claude adds features on its own. It is a copy of the game with its own network channel (`tagyoureit/ultra1/`), so Ultra lobbies never mix with normal ones and nothing in Ultra can break the normal game. Open it from the start screen or the lobby.
 
-Ultra build 1: thunderstorm with lightning, glowing footprints, dash, portals, sonar pings, mid-round blackout, decoy and radar goodies, minimap, and screen shake / particles / speed zoom / close-call bonus.
+Ultra is built from the normal game: `python3 tools/make_ultra.py` takes `index.html`, adds `tools/ultra.js` through a few hooks and writes `ultra.html`. The normal game never loads anything from Ultra.
+
+Ultra build 2: police chopper with a searchlight that marks you on everyone's minimap, Tram 7 running on a schedule (it knocks you flying), jump pads, neon graffiti where tags happen, fireflies in the parks, plus portals, sonar pings, decoy and radar goodies, and screen shake / particles / speed zoom / close-call bonus. Thunderstorm, footprints, dash, blackout and minimap moved from build 1 into the normal game.
