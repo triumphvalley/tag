@@ -72,7 +72,15 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--y);outline-offs
 #share{position:fixed;top:56px;left:10px;display:grid;gap:1px;text-align:left;background:rgba(16,13,9,.85);border:2px solid var(--y);color:var(--y);border-radius:12px;padding:6px 12px;font:15px 'Rubik Mono One',Rubik,sans-serif;cursor:pointer}
 #share small{font:12px Rubik,sans-serif;color:var(--ink);opacity:.8}
 #share.off{display:none}
-body:not(.play) :is(#hud,#board,#ctl){display:none}
+body:not(.play) :is(#hud,#board,#ctl,#trk){display:none}
+#trk{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));font:600 10px/1.35 Rubik,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);pointer-events:none;max-width:40vw;padding:6px 9px;border-radius:9px;background:rgba(10,8,6,.55);transition:color .3s,box-shadow .3s}
+#trk b{display:block;font:9px 'Rubik Mono One',Rubik,sans-serif;color:var(--y);letter-spacing:.04em}
+#trk .m{display:flex;gap:2px;margin-top:4px}#trk .m i{width:8px;height:5px;border-radius:1px;background:rgba(255,255,255,.14)}
+#trk.hot{color:#ff6b5a}#trk.hot .st{animation:tblink .5s steps(2) infinite}
+#trk.drop{color:#fff;background:rgba(200,20,20,.85);box-shadow:0 0 28px rgba(255,40,40,.9)}#trk.drop b{color:#fff}
+#trk.fin{color:var(--y);box-shadow:0 0 18px rgba(255,211,107,.45)}
+@keyframes tblink{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){#trk.hot .st{animation:none}}
 .lt{font:22px 'Rubik Mono One',Rubik,sans-serif;color:var(--ink);margin:0;opacity:.8}
 .lc{font:clamp(48px,16vw,72px)/1 'Rubik Mono One',Rubik,sans-serif;color:var(--y);letter-spacing:.12em;margin:8px 0 14px;text-shadow:0 0 30px rgba(255,211,107,.45)}
 .sec{min-height:46px;padding:0 20px;border-radius:12px;border:2px solid var(--y);background:transparent;color:var(--y);font:600 16px Rubik,sans-serif;cursor:pointer}
@@ -88,6 +96,7 @@ body:not(.play) :is(#hud,#board,#ctl){display:none}
 <div id="hud"><div id="role" class="pill">…</div><div id="time" class="pill">1:30</div><div id="mode" class="pill">Solo</div></div>
 <ol id="board"></ol>
 <div id="msg"></div>
+<div id="trk" aria-live="off"></div>
 <div id="res" class="off"></div>
 <button id="share" class="off">Code<small>Invite friends</small></button>
 <div id="ctl"><button id="bCar" style="display:none">Steal<small>C</small></button><button id="bMus" aria-label="Music on or off">♪</button><button id="bLight">Light<small>F</small></button><button id="bItem" disabled>–<small>Space</small></button></div>
@@ -112,7 +121,7 @@ body:not(.play) :is(#hud,#board,#ctl){display:none}
   <p id="net">Create a game and send your friends the link, or join with a code.</p>
   <p class="help">Move: WASD/arrows or left thumb. Aim light: mouse or right thumb. Light off: F. Use goodie: Space. Steal a car: C.</p>
   <p class="help">Every game is a new city. Water slows you down, ice is slippery. Rounds last 1:30. Whoever is IT at the end loses, everyone else wins. Goodies: smoke bomb (everything goes grey), EMP (all lights off for 5 s), turbo.</p>
-  <p class="help">Version 19</p>
+  <p class="help">Version 20</p>
 </div></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
@@ -353,7 +362,7 @@ function roundResult(view){const it=view.find(e=>e.it),nm=e=>e===me?'You':e.name
  if(it===me){setTimeout(()=>{if(lastRes&&phase==='over'){play('lost');play('tag',AU.c&&AU.c.currentTime+1.25)}},1600)}
  else if(lastRes.meWon)setTimeout(()=>{if(lastRes&&phase==='over')play('won')},1600)}
 let resT=0;
-function startGame(g){pickMap(g);gs=g;re=g+COUNT+ROUND;lastRes=null;lastPhase='';newRound(Math.floor(g/1000)%1000000,re,fresh())}
+function startGame(g){pickMap(g);trk=Math.floor(g/1000/7)%TRACKS.length;gs=g;re=g+COUNT+ROUND;lastRes=null;lastPhase='';newRound(Math.floor(g/1000)%1000000,re,fresh())}
 function roundTick(view,others){const now=sharedNow();
  phase=now<gs+COUNT?'break':now<re?'play':'over';
  if(phase==='over'&&lastPhase!=='over')roundResult(view);
@@ -453,14 +462,16 @@ function lobbyStep(n,t){const bar=Math.floor(n/16),s=n%16,[root,tones]=LCH[bar%4
  for(const[st,m]of mel)if(st===s){marimba(t,m+12,.12);marimba(t,m+12,.03,AU.dl)}
  if(s===0&&bar%8===0)crash(t,1.2,.12)}
 
-// ---- Spiel: d-Moll, Tempo-Stufen über die 3 Minuten ----
-// ---- Spielmusik: Tempo steigt stufenlos von 88 auf 152 BPM, Instrumente blenden nach und nach ein ----
-const GLEN=90,B0=88,B1=152,BEXP=1.4,GAP=.2;
-const bpmAt=e=>B0+(B1-B0)*Math.pow(Math.max(0,e)/GLEN,BEXP);
-const stepsAt=e=>4/60*(B0*e+(B1-B0)*GLEN/(BEXP+1)*Math.pow(Math.max(0,e)/GLEN,BEXP+1));
+// ---- Spielmusik: drei Tracks, gleiche Dramaturgie: Tempo steigt stufenlos, Instrumente blenden nach und nach ein,
+//      letzte 10 s Countdown, Drop bei 0 mit Schlussakkord. Welcher Track läuft, folgt aus dem Spielstart (alle gleich). ----
+const TRACKS=[{n:'Midnight Pursuit',b0:88,b1:152,key:0},{n:'Neon Undertow',b0:90,b1:156,key:2},{n:'Iron Sirens',b0:96,b1:164,key:3}];
+let trk=0;
+const GLEN=90,BEXP=1.4,GAP=.2;
+const bpmAt=e=>{const t=TRACKS[trk];return t.b0+(t.b1-t.b0)*Math.pow(Math.max(0,Math.min(GLEN,e))/GLEN,BEXP)};
+const stepsAt=e=>{const t=TRACKS[trk];return 4/60*(t.b0*e+(t.b1-t.b0)*GLEN/(BEXP+1)*Math.pow(Math.max(0,e)/GLEN,BEXP+1))};
 function eOfStep(n){let lo=0,hi=GLEN;for(let k=0;k<36;k++){const m=(lo+hi)/2;if(stepsAt(m)<n)lo=m;else hi=m}return hi}
 const GCH=[[38,[50,53,57]],[34,[50,53,58]],[43,[50,55,58]],[45,[49,52,57]]],ARPG=[0,1,2,1,0,2,1,2,0,1,2,1,2,1,0,1];
-function gameStep(n,t,e){const sx=15/bpmAt(e),I=e/GLEN,left=GLEN-e,fin=left<=10,bar=Math.floor(n/16),s=n%16,[root,tones]=GCH[bar%4];
+function gameStep0(n,t,e){const sx=15/bpmAt(e),I=e/GLEN,left=GLEN-e,fin=left<=10,bar=Math.floor(n/16),s=n%16,[root,tones]=GCH[bar%4];
  const r=(a,b)=>Math.max(0,Math.min(1,(I-a)/(b-a)));
  if(s===0)for(const m of tones)synth(t,m,sx*16,'sawtooth',.05-.015*I,350+I*1900,AU.pad,[-10,10]);
  const kv=r(.03,.35);if(kv>0&&(s===0||(I>.22&&s===8)||(I>.45&&s%4===0)||(fin&&s%2===0)))kick(t,.35+.6*kv);
@@ -473,6 +484,41 @@ function gameStep(n,t,e){const sx=15/bpmAt(e),I=e/GLEN,left=GLEN-e,fin=left<=10,
  const st=r(.65,.85);if(st>0&&[0,3,6,10,12].includes(s))for(const m of tones)synth(t,m+12,sx*1.1,'sawtooth',.028*st,2400,AU.dl);
  if(fin){const k=1-left/10;if(left>6?s%4===0:left>3?s%2===0:true)snare(t,.15+.35*k);if(left<=3){snare(t+sx/2,.4);hat(t,.12)}
   if(s%4===0)tone(t,55,.3,'sine',.35+.45*k,AU.mu,35)}}
+// Track 2 "Neon Undertow": e-Moll, Synthwave-Noir. Gläserne FM-Glocken, Shuffle-Hats, Claps, pumpender Offbeat-Bass, synkopierte Stabs.
+const GCH1=[[40,[52,55,59]],[36,[52,55,60]],[45,[52,57,60]],[47,[51,54,59]]],ARP1=[0,2,1,2,0,2,1,0,2,1,2,0,1,2,0,2];
+function glass(t,m,v,dest){tone(t,mf(m),1.6,'sine',v,dest);tone(t,mf(m)*3.5,.5,'sine',v*.35,dest);tone(t,mf(m)*7.1,.12,'sine',v*.12,dest)}
+function gameStep1(n,t,e){const sx=15/bpmAt(e),I=e/GLEN,left=GLEN-e,fin=left<=10,bar=Math.floor(n/16),s=n%16,[root,tones]=GCH1[bar%4];
+ const r=(a,b)=>Math.max(0,Math.min(1,(I-a)/(b-a)));
+ if(s===0){for(const m of tones)synth(t,m,sx*16,'triangle',.07-.02*I,500+I*2200,AU.pad,[-7,7]);synth(t,root-12,sx*16,'sine',.12,200,AU.pad)}
+ const kv=r(.04,.33);if(kv>0&&(s===0||(I>.2&&s===8)||(I>.42&&s%4===0)||(fin&&s%2===0)))kick(t,.35+.6*kv);
+ if(I<.28&&(s===6||s===14))synth(t,root+12,sx*2,'sine',.22*(1-r(.12,.28))+.01,400,AU.dl);
+ const bv=r(.1,.42);if(bv>0&&s%4===2)synth(t,root,sx*1.8,'sawtooth',.26*bv,260+I*900,AU.mu,[-6,6]);
+ if(bv>0&&I>.6&&s%4===3)synth(t,root+12,sx,'sawtooth',.14*bv,500+I*900,AU.mu);
+ const hv=r(.18,.48);if(hv>0&&s%4===2)hat(t,.08*hv,.14);const h2=r(.5,.78);if(h2>0&&s%2===1)hat(t,(s%4===3?.06:.03)*h2);
+ const cv=r(.38,.58);if(cv>0&&!fin&&(s===4||s===12))clap(t);
+ const av=r(.28,.6);if(av>0&&s%2===0)synth(t,tones[ARP1[s]]+12+(I>.78?12:0),sx*1.6,'sawtooth',.04*av,900+I*2200,AU.dl);
+ const gl=1-r(.35,.65);if(gl>0&&(s===0||s===8)&&hsh(n*1.7)<.7){const pool=[64,67,71,74,76,79];glass(t,pool[Math.floor(hsh(n*2.3)*pool.length)],.07*gl,AU.rv)}
+ const st=r(.62,.84);if(st>0&&[2,7,10,14].includes(s))for(const m of tones)synth(t,m+12,sx*.9,'square',.026*st,2800,AU.dl);
+ if(fin){const k=1-left/10;if(left>6?s%4===0:left>3?s%2===0:true)clap(t);if(left<=3){snare(t+sx/2,.35);hat(t,.12)}
+  if(s%4===0)tone(t,mf(28+k*12),.35,'sine',.35+.45*k,AU.mu,36)}}
+// Track 3 "Iron Sirens": f-Moll/phrygisch, Industrial. Metall-Klänge, Trommeln, rollender 16tel-Bass, heulende Sirenen-Leads.
+const GCH2=[[41,[53,56,60]],[42,[54,58,61]],[37,[53,56,61]],[36,[52,55,60]]];
+function clank(t,v){noise(t,.09,v,3300,14,'bandpass',AU.mu);tone(t,1730,.07,'triangle',v*.25,AU.mu);noise(t,.2,v*.3,3300,14,'bandpass',AU.rv)}
+function tom(t,v,f){tone(t,f||120,.35,'sine',v,AU.mu,(f||120)*.55);noise(t,.05,v*.3,600,1,'lowpass',AU.mu)}
+function gameStep2(n,t,e){const sx=15/bpmAt(e),I=e/GLEN,left=GLEN-e,fin=left<=10,bar=Math.floor(n/16),s=n%16,[root,tones]=GCH2[bar%4];
+ const r=(a,b)=>Math.max(0,Math.min(1,(I-a)/(b-a)));
+ if(s===0){synth(t,root,sx*16,'square',.05-.015*I,180+I*900,AU.pad,[-5,5]);for(const m of tones)synth(t,m,sx*16,'sawtooth',.035,300+I*1500,AU.pad,[-12,12])}
+ const kv=r(.03,.3);if(kv>0&&(s===0||(I>.2&&s===8)||(I>.4&&s%4===0)||(fin&&s%2===0))){kick(t,.4+.6*kv);noise(t,.07,.18*kv,180,1,'lowpass',AU.mu)}
+ const cl=r(.05,.3);if(cl>0&&[3,7,11,14].includes(s)&&(I>.5||hsh(n)<.7))clank(t,.12*cl);
+ const tv=1-r(.4,.7);if(tv>0&&(s===10||s===13)&&bar%2===1)tom(t,.35*tv,s===10?130:95);
+ const bv=r(.12,.45);if(bv>0&&(s%2===0||I>.55))synth(t,root+(s%8===6?12:0)+(I>.75&&s%4===3?7:0),sx*.9,'sawtooth',.2*bv,220+I*1100,AU.mu,[-8,8]);
+ const hv=r(.22,.52);if(hv>0&&s%2===0)hat(t,.06*hv,.03);const h2=r(.55,.8);if(h2>0&&s%2===1)hat(t,.04*h2,.02);
+ const sv=r(.38,.6);if(sv>0&&!fin&&(s===4||s===12)){snare(t,.45*sv);clank(t,.08*sv)}
+ const lv=r(.45,.75);if(lv>0&&s===0&&bar%2===0){const m=tones[2]+12;tone(t,mf(m),sx*8,'square',.035*lv,AU.dl,mf(m-1));tone(t,mf(m)*1.006,sx*8,'square',.03*lv,AU.rv,mf(m-1)*1.006)}
+ const st=r(.66,.86);if(st>0&&[0,3,6,11].includes(s))for(const m of tones)synth(t,m+12,sx*1.2,'sawtooth',.03*st,2000,AU.dl,[-9,9]);
+ if(fin){const k=1-left/10;if(left>6?s%4===0:left>3?s%2===0:true){snare(t,.15+.35*k);clank(t,.1+.1*k)}if(left<=3){snare(t+sx/2,.4);hat(t,.12)}
+  if(s%4===0)tom(t,.4+.4*k,70)}}
+const gameStep=(n,t,e)=>[gameStep0,gameStep1,gameStep2][trk](n,t,e);
 function finalRise(t,D){const c=AU.c,o=c.createOscillator(),g=c.createGain(),lf=c.createOscillator(),lg=c.createGain();
  o.type='sawtooth';o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(1600,t+D);lf.frequency.setValueAtTime(4,t);lf.frequency.linearRampToValueAtTime(18,t+D);
  lg.gain.value=.04;lf.connect(lg);lg.connect(g.gain);g.gain.setValueAtTime(.02,t);g.gain.linearRampToValueAtTime(.1,t+D-.05);g.gain.linearRampToValueAtTime(.0001,t+D);
@@ -480,17 +526,31 @@ function finalRise(t,D){const c=AU.c,o=c.createOscillator(),g=c.createGain(),lf=
  const s=c.createBufferSource(),fl=c.createBiquadFilter(),ng=c.createGain();s.buffer=AU.nb;s.loop=true;fl.type='highpass';fl.frequency.setValueAtTime(400,t);fl.frequency.exponentialRampToValueAtTime(9000,t+D);
  ng.gain.setValueAtTime(.01,t);ng.gain.linearRampToValueAtTime(.28,t+D-.05);ng.gain.linearRampToValueAtTime(.0001,t+D);s.connect(fl);fl.connect(ng);ng.connect(AU.mu);s.start(t);s.stop(t+D+.05)}
 // Countdown: 10–4 steigende Pieptöne, 3–2–1 mit vollem Einschlag
-function countBeep(t,k){const m=72+(10-k)*1.5;
+function countBeep(t,k){const K=TRACKS[trk].key,m=72+K+(10-k)*1.5;
  if(k>3){const v=.16+(10-k)*.02;tone(t,mf(m),.16,'square',v,AU.mu);tone(t,mf(m)/2,.2,'sine',v,AU.mu);return}
- const p=mf(76+(3-k)*4);kick(t,1);crash(t,1.2,.25+.05*(3-k));tone(t,48,.8,'sine',.9,AU.mu,28);noise(t,.5,.35,700,.6,'lowpass',AU.mu);
+ const p=mf(76+K+(3-k)*4);kick(t,1);crash(t,1.2,.25+.05*(3-k));tone(t,48,.8,'sine',.9,AU.mu,28);noise(t,.5,.35,700,.6,'lowpass',AU.mu);
  for(const q of [1,1.5,2])tone(t,p*q,.45,'square',.13,AU.mu);tone(t,p/2,.5,'sawtooth',.22,AU.mu);tone(t,p*2,.6,'triangle',.12,AU.rv)}
 // Bei 0: grosser Akkord, 5 s stehen lassen, dann langsam ausblenden
-function finaleChord(t){const c=AU.c;kick(t,1);crash(t,6,.4);tone(t,50,3,'sine',1,AU.mu,28);noise(t,2,.35,900,.5,'lowpass',AU.mu);
+function finaleChord(t){if(trk===1)return finaleChord1(t);if(trk===2)return finaleChord2(t);const c=AU.c;kick(t,1);crash(t,6,.4);tone(t,50,3,'sine',1,AU.mu,28);noise(t,2,.35,900,.5,'lowpass',AU.mu);
  const out=c.createGain(),fl=c.createBiquadFilter();fl.type='lowpass';fl.frequency.setValueAtTime(700,t);fl.frequency.exponentialRampToValueAtTime(5200,t+.5);fl.frequency.setValueAtTime(5200,t+5);fl.frequency.exponentialRampToValueAtTime(350,t+10);
  out.gain.setValueAtTime(.0001,t);out.gain.exponentialRampToValueAtTime(1,t+.03);out.gain.setValueAtTime(1,t+5);out.gain.exponentialRampToValueAtTime(.0001,t+10);
  fl.connect(out);out.connect(AU.mu);out.connect(AU.rv);
  for(const m of [38,50,57,62,66,69,74,78,81])for(const d of m<45?[0]:[-14,-5,5,14]){const o=c.createOscillator(),g=c.createGain();o.type=m<45?'sine':'sawtooth';o.frequency.value=mf(m);o.detune.value=d;
   g.gain.value=m<45?.35:.02;o.connect(g);g.connect(fl);o.start(t);o.stop(t+10.1)}}
+// Neon Undertow: e-Moll add9, Filter wabert und wird langsamer, bevor alles verglimmt
+function finaleChord1(t){const c=AU.c;kick(t,1);clap(t);crash(t,6,.4);tone(t,mf(28),3.5,'sine',1,AU.mu,30);noise(t,2.2,.3,800,.5,'lowpass',AU.mu);
+ const out=c.createGain(),fl=c.createBiquadFilter();fl.type='lowpass';fl.Q.value=6;fl.frequency.setValueAtTime(1800,t);
+ const lf=c.createOscillator(),lg=c.createGain();lf.frequency.setValueAtTime(7,t);lf.frequency.exponentialRampToValueAtTime(.8,t+10);lg.gain.setValueAtTime(1400,t);lg.gain.setValueAtTime(1400,t+5);lg.gain.exponentialRampToValueAtTime(80,t+10);lf.connect(lg);lg.connect(fl.frequency);lf.start(t);lf.stop(t+10.1);
+ out.gain.setValueAtTime(.0001,t);out.gain.exponentialRampToValueAtTime(1,t+.03);out.gain.setValueAtTime(1,t+5);out.gain.exponentialRampToValueAtTime(.0001,t+10);fl.connect(out);out.connect(AU.mu);out.connect(AU.rv);
+ for(const m of [40,52,59,64,66,67,71,76,78,83])for(const d of m<45?[0]:[-12,-4,4,12]){const o=c.createOscillator(),g=c.createGain();o.type=m<45?'sine':'sawtooth';o.frequency.value=mf(m);o.detune.value=d;g.gain.value=m<45?.35:.018;o.connect(g);g.connect(fl);o.start(t);o.stop(t+10.1)}
+ for(const[k,m]of [83,79,76,71,67,64].entries())glass(t+5+k*.55,m,.05,AU.rv)}
+// Iron Sirens: f-Moll Blech-Akkord mit Gong, nach 5 s "Bandstopp": alles sackt in der Tonhöhe ab und verklingt
+function finaleChord2(t){const c=AU.c;kick(t,1);crash(t,6,.45);tom(t,1,60);tone(t,mf(29),3.5,'sine',1,AU.mu,24);noise(t,2.5,.35,500,.5,'lowpass',AU.mu);
+ noise(t,7,.08,420,18,'bandpass',AU.rv);tone(t,mf(53)*1.414,7,'sine',.05,AU.rv);
+ const out=c.createGain(),fl=c.createBiquadFilter();fl.type='lowpass';fl.frequency.setValueAtTime(500,t);fl.frequency.exponentialRampToValueAtTime(4200,t+.25);fl.frequency.setValueAtTime(4200,t+5);fl.frequency.exponentialRampToValueAtTime(300,t+10);
+ out.gain.setValueAtTime(.0001,t);out.gain.exponentialRampToValueAtTime(1,t+.02);out.gain.setValueAtTime(1,t+5);out.gain.exponentialRampToValueAtTime(.0001,t+10);fl.connect(out);out.connect(AU.mu);out.connect(AU.rv);
+ for(const m of [29,41,53,60,65,68,72,77,80])for(const d of m<45?[0]:[-15,-6,6,15]){const o=c.createOscillator(),g=c.createGain();o.type=m<45?'sine':m>70?'square':'sawtooth';o.frequency.value=mf(m);
+  o.detune.setValueAtTime(d,t);o.detune.setValueAtTime(d,t+5);o.detune.linearRampToValueAtTime(d-1500,t+10);g.gain.value=m<45?.35:m>70?.01:.02;o.connect(g);g.connect(fl);o.start(t);o.stop(t+10.1)}}
 function gameTrack(t0,t1,at){const rs=(re-ROUND)/1000,e0=Math.max(0,t0-rs),e1=Math.min(GLEN-GAP,t1-rs);
  if(e1>e0)for(let n=Math.ceil(stepsAt(e0)-1e-9);;n++){const e=eOfStep(n);if(e>=e1)break;if(e>=e0)gameStep(n,at(rs+e),e)}
  const fr=rs+GLEN-10;if(fr>=t0&&fr<t1)finalRise(at(fr),10-GAP);
@@ -802,6 +862,15 @@ function mkLight(e,isMe,emp){const on=!emp&&e.lo!==false,car=e.cv>=0,rg=RANGE*(c
 
 /* ---------- HUD ---------- */
 let hudT=0,carUiK='';
+function trkHud(){const el=$('trk'),tr=TRACKS[trk],e=(sharedNow()-(re-ROUND))/1000,left=GLEN-e;let st,cls='',I=0,bpm=tr.b0;
+ if(!musicOn){el.className='';el.replaceChildren(Object.assign(document.createElement('b'),{textContent:'♪ Music off'}));return}
+ if(phase==='break')st='Intro';
+ else if(e<GLEN){I=Math.max(0,e/GLEN);bpm=bpmAt(e);st=left<=3?'Drop incoming':left<=10?'Final countdown':I<.25?'Creeping':I<.5?'Stalking':I<.75?'Hunting':'Manhunt';if(left<=10)cls='hot'}
+ else{const a=e-GLEN;bpm=tr.b1;I=1;st=a<1.6?'DROP!':a<5?'Finale':a<10?'Fade out':'Back to the lobby';cls=a<1.6?'drop':a<10?'fin':''}
+ const b=document.createElement('b'),l=document.createElement('div'),m=document.createElement('div');b.textContent='♪ '+tr.n;
+ l.append(Math.round(bpm)+' BPM · ');const sp=document.createElement('span');sp.className='st';sp.textContent=st;l.append(sp);
+ m.className='m';const N=12,on=Math.round(I*N);for(let k=0;k<N;k++){const i=document.createElement('i');if(k<on)i.style.background=cls==='drop'?'#fff':`hsl(${110-k*10},90%,55%)`;m.append(i)}
+ el.className=cls;el.replaceChildren(b,l,m)}
 function carUI(){const b=$('bCar');let k='';if(me.cv>=0)k='in'+Math.ceil(Math.max(0,me.fuel));else if(phase!=='over'&&nearCar())k='near';
  if(k!==carUiK){carUiK=k;b.style.display=k?'':'none';b.className=me.cv>=0?'in':'';b.firstChild.textContent=me.cv>=0?'Exit':'Steal';b.lastChild.textContent=me.cv>=0?Math.ceil(Math.max(0,me.fuel))+' s gas':'C'}
  engine(me.cv>=0?Math.abs(cars[me.cv].v):-1)}
@@ -848,7 +917,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;tm+=dt;
  const emp=empOn();for(const e of ents)e.sp=e.spT>0;
  const view=[...ents,...others.map(r=>({x:r.x,y:r.y,a:r.a,col:r.q.col,name:r.q.name,it:r.q.it,frz:r.q.fz?1:0,tg:r.q.tg,lo:r.q.lo,sp:r.q.sp,cv:r.q.cv}))];
  render([...view.map(e=>mkLight(e,e===me,emp)),...lampLights(emp)],view,true);
- if((hudT-=dt)<=0){hudT=.25;hud(view)}
+ if((hudT-=dt)<=0){hudT=.25;hud(view);trkHud()}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 

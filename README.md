@@ -13,6 +13,7 @@ A multiplayer game of tag in the dark: a top-down view of a city at night, visib
 - Goodies: smoke bomb, EMP (all lights and street lamps off for 5 s, rare), turbo. Your flashlight switches itself back on after 6 s.
 - Steal cars: walk up to a parked car and tap **Steal** (`C`). Cars are about twice as fast, have headlights, and tag with their whole body. Each ride has 12 s of gas; then you hop out and the car stays where you left it, for everyone.
 - Music is synced for everyone: cheerful lobby music, a mysterious in-game track that keeps getting faster and more intense, a wild countdown from 10, and a chord at 0 that holds for 5 s and fades out.
+- Three in-game tracks, picked per game for everyone: **Midnight Pursuit** (D minor, 88→152 BPM), **Neon Undertow** (E minor synthwave noir, 90→156 BPM) and **Iron Sirens** (F minor industrial, 96→164 BPM). Same build-up, countdown, drop and final chord, each with its own instruments and finale. A small display bottom left shows the track, the current BPM, an escalation meter and the stage (Intro, Creeping, Stalking, Hunting, Manhunt, Final countdown, Drop incoming, DROP!, Finale, Fade out).
 - An English voice announcer (pre-rendered clips in `voice/`, played through Web Audio in sync with the music) calls the countdown, every tag ("Tag, you're it!") and the loser.
 
 Multiplayer runs over public MQTT servers (WebSocket). Anyone with the code is in the game.
