@@ -101,6 +101,8 @@ body:not(.play) :is(#hud,#board,#ctl,#trk){display:none}
 #lList i{width:14px;height:14px;border-radius:50%;flex:none}
 #lList b{margin-left:auto;font-size:12px;color:#1a1206;background:var(--y);border-radius:999px;padding:2px 8px}
 #lStart{width:100%;min-height:54px;font:20px 'Rubik Mono One',Rubik,sans-serif;background:var(--y);color:#1a1206;border:0;border-radius:14px;cursor:pointer;box-shadow:0 0 30px rgba(255,211,107,.4)}
+.lbtn{display:flex;gap:10px;justify-content:center}
+#lQr{margin:14px auto 0}#lQr canvas{position:static;inset:auto;display:block;margin:0 auto;width:200px;height:200px;border-radius:12px;background:#fff}#lQr p{margin:8px 0 0;font-size:13px;opacity:.7}
 #lInfo{font-size:14px;color:var(--y);margin:12px 0 4px}
 .lrow{display:flex;justify-content:space-between;gap:12px}
 .mono{font-family:ui-monospace,Menlo,monospace!important;color:#7CFC9A!important;opacity:.85}
@@ -126,7 +128,8 @@ body:not(.play) :is(#hud,#board,#ctl,#trk){display:none}
 <div id="lobby" class="ov off"><div class="card">
   <h2 class="lt">Lobby</h2>
   <p class="lc" id="lCode">----</p>
-  <button id="lShare" class="sec">Invite friends</button>
+  <div class="lbtn"><button id="lShare" class="sec">Invite friends</button><button id="lQrB" class="sec" aria-expanded="false">QR code</button></div>
+  <div id="lQr" hidden><canvas id="qrc" width="220" height="220"></canvas><p>Scan with your phone camera to join</p></div>
   <ul id="lList"></ul>
   <p class="swl">Your colour</p>
   <div id="sw" aria-label="Colour"></div>
@@ -144,7 +147,7 @@ body:not(.play) :is(#hud,#board,#ctl,#trk){display:none}
   <div class="links" id="sLinks"><button id="solo" class="link">Practice vs bots</button><button id="how0" class="link">How to play</button></div>
   <details id="ulog"><summary>⚡ ULTRA BUILD 3 – what Claude added</summary><ol><li><b>Wild boar</b> – charges at whoever it sees and knocks them over</li><li><b>Skunks</b> – scare one and it sprays: you glow green and stink for 10 s, so everyone sees you in the dark</li><li><b>Angry swan</b> – owns the pond. Wade in and it chases you, HONK!</li><li><b>Pigeon bombs</b> – flying pigeons may score a direct hit on your screen</li><li><b>Treasure dog</b> – your companion dog digs up goodies for you</li><li><b>Police chopper</b> – circles the city; its searchlight lights you up and marks you red on everyone's minimap</li><li><b>Tram 7</b> – runs on a schedule along the longest road. Hear the bell, get out of the way, or get knocked flying</li><li><b>Jump pads</b> – yellow pads launch you across the street</li><li><b>Neon graffiti</b> – every tag leaves a glowing "TAG!" splat on the ground</li><li><b>Fireflies</b> – glow in the parks, light up whoever walks through, and scatter when you come close</li><li><b>Portals</b> – two linked pairs, step in and pop out on the other side</li><li><b>Sonar</b> – every 15 s the tagger pings: you see where IT is, IT sees arrows to you</li><li><b>Decoy</b> – drops a fake player with a sweeping flashlight</li><li><b>Radar</b> – arrows to every player for 4 s</li><li><b>Juice</b> – screen shake, particles, speed zoom and CLOSE CALL! escapes</li></ol><p>Plus everything from the normal game: storm, footprints, dash, blackout, minimap and the wild animals.</p></details>
   <button id="ultra0" class="ultraMini">← Back to normal mode</button>
-  <p class="ver">Version 31 · Ultra build 3</p>
+  <p class="ver">Version 32 · Ultra build 3</p>
 </div></div>
 <div id="how" class="ov off"><div class="card">
   <h2 class="lt">How to play</h2>
@@ -159,6 +162,7 @@ body:not(.play) :is(#hud,#board,#ctl,#trk){display:none}
   <button id="howX" class="sec">Got it</button>
 </div></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
 {
 const T=48,R=14,FOV=0.95,RANGE=T*7.5,SPD=175,RAYS=56,ROUND=90000,COUNT=5000,RESPAWN=25000;
@@ -1165,6 +1169,11 @@ codeIn.addEventListener('keydown',e=>{if(e.key==='Enter')joinGame()});
 async function shareLink(){if(!room)return;const url=location.origin+location.pathname+'#'+room.code,text="Play Tag, You're It with me! Code: "+room.code;
  try{if(navigator.share){await navigator.share({title:"Tag, You're It",text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(url);flash('Link copied!',false)}catch(e){flash(url,false)}}
+function drawQr(){const c=$('qrc'),x=c.getContext('2d'),url=location.origin+location.pathname+'#'+room.code;x.fillStyle='#fff';x.fillRect(0,0,220,220);
+ if(!window.qrcode){x.fillStyle='#000';x.font='14px Rubik,sans-serif';x.textAlign='center';x.fillText('QR not available',110,110);return}
+ const q=qrcode(0,'M');q.addData(url);q.make();const n=q.getModuleCount(),m=Math.floor(196/n),o=Math.floor((220-m*n)/2);x.fillStyle='#000';
+ for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(o+k*m,o+r*m,m,m)}
+$('lQrB').onclick=()=>{const b=$('lQr'),on=b.hidden;b.hidden=!on;$('lQrB').setAttribute('aria-expanded',on);$('lQrB').textContent=on?'Hide QR':'QR code';if(on)drawQr()};
 $('share').addEventListener('click',shareLink);$('lShare').addEventListener('click',shareLink);
 /* ---------- Lobby ---------- */
 const rosterFresh=()=>[...roster.entries()].filter(([,v])=>performance.now()-v.t<8000);

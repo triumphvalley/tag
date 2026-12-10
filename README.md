@@ -4,7 +4,7 @@ A multiplayer game of tag in the dark: a top-down view of a city at night. You c
 
 **Play:** https://triumphvalley.github.io/tag/
 
-- **Create a lobby**, send friends the link with the code, wait until everyone is there, then **start the game**. Or **join** with a code.
+- **Create a lobby**, send friends the link with the code (or let them scan the QR code in the lobby), wait until everyone is there, then **start the game**. Or **join** with a code.
 - Controls: WASD/arrow keys + mouse; on a phone, left thumb to move, right thumb to aim the light.
 - `F` light on/off, `Space` use goodie, `Shift` dash (Dash button on phones, 4 s cooldown), `M` music (or tap the track display bottom left).
 - Thunderstorm: rain, and lightning that lights up the whole city (and everyone in it) for a split second. Everyone leaves glowing footprints that fade after a few seconds (you only see them in your own light). From 0:45 to 0:30 a blackout kills all street lamps. A minimap top left shows the city layout and you.
