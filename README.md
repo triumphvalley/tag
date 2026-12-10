@@ -17,3 +17,9 @@ A multiplayer game of tag in the dark: a top-down view of a city at night, visib
 - An English voice announcer (pre-rendered clips in `voice/`, played through Web Audio in sync with the music) calls the countdown, every tag ("Tag, you're it!") and the loser.
 
 Multiplayer runs over public MQTT servers (WebSocket). Anyone with the code is in the game.
+
+## Claude Ultra Code
+
+`ultra.html` is a separate playground where Claude adds features on its own. It is a copy of the game with its own network channel (`tagyoureit/ultra1/`), so Ultra lobbies never mix with normal ones and nothing in Ultra can break the normal game. Open it from the start screen or the lobby.
+
+Ultra build 1: thunderstorm with lightning, glowing footprints, dash, portals, sonar pings, mid-round blackout, decoy and radar goodies, minimap, and screen shake / particles / speed zoom / close-call bonus.
