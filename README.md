@@ -6,7 +6,7 @@ A multiplayer game of tag in the dark: a top-down view of a city at night. You c
 
 - **Create a lobby**, send friends the link with the code, wait until everyone is there, then **start the game**. Or **join** with a code.
 - Controls: WASD/arrow keys + mouse; on a phone, left thumb to move, right thumb to aim the light.
-- `F` light on/off, `Space` use goodie, `Shift` dash (Dash button on phones, 4 s cooldown), `M` music.
+- `F` light on/off, `Space` use goodie, `Shift` dash (Dash button on phones, 4 s cooldown), `M` music (lobby only; music can be switched off in the lobby).
 - Thunderstorm: rain, and lightning that lights up the whole city (and everyone in it) for a split second. Everyone leaves glowing footprints that fade after a few seconds (you only see them in your own light). From 0:45 to 0:30 a blackout kills all street lamps. A minimap top left shows the city layout and you.
 - Rounds last 1:30. Whoever is IT at the end loses, everyone else wins. The winner is shown big; after 5 seconds a button takes you back to the lobby.
 - Water slows you down, ice is slippery (cars drift on it).

@@ -43,7 +43,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #ctl{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:flex;gap:10px;align-items:flex-end}
 #ctl button{width:68px;height:68px;border-radius:50%;border:2px solid rgba(255,211,107,.45);background:rgba(16,13,9,.78);color:var(--ink);font:600 13px Rubik,sans-serif;display:grid;place-content:center;gap:1px;cursor:pointer;touch-action:none}
 #ctl button small{font-size:10px;opacity:.6;font-weight:400}
-#ctl #bMus{width:46px;height:46px;font-size:18px}
+#ctl #bMus{display:none}
 #bLight.off{border-color:#555;color:#999}
 #bItem.has{border-color:var(--c,#ffd36b);box-shadow:0 0 18px var(--c,#ffd36b)}
 #bItem:disabled{opacity:.45}
@@ -76,6 +76,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--y);outline-offs
 #share small{font:12px Rubik,sans-serif;color:var(--ink);opacity:.8}
 #share.off{display:none}
 body:not(.play) :is(#hud,#board,#ctl,#trk){display:none}
+@media (min-width:900px){#mmap,#board{top:max(10px,env(safe-area-inset-top))}#hud{left:150px;right:200px}}
 #trk{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));font:600 10px/1.35 Rubik,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);pointer-events:none;max-width:40vw;padding:6px 9px;border-radius:9px;background:rgba(10,8,6,.55);transition:color .3s,box-shadow .3s}
 #trk b{display:block;font:9px 'Rubik Mono One',Rubik,sans-serif;color:var(--y);letter-spacing:.04em}
 #trk .m{display:flex;gap:2px;margin-top:4px}#trk .m i{width:8px;height:5px;border-radius:1px;background:rgba(255,255,255,.14)}
@@ -139,7 +140,7 @@ body:not(.play) :is(#hud,#board,#ctl,#trk){display:none}
   <p id="net">Create a game and send your friends the link, or join with a code.</p>
   <p class="help">Move: WASD/arrows or left thumb. Aim light: mouse or right thumb. Light off: F. Use goodie: Space. Steal a car or pet a dog: C. Dash: Shift.</p>
   <p class="help">Every game is a new city. Water slows you down, ice is slippery. Rounds last 1:30. Whoever is IT at the end loses, everyone else wins. Goodies: smoke bomb (everything goes grey), EMP (all lights off for 5 s), turbo.</p>
-  <p class="help">Version 26 · Ultra build 3</p>
+  <p class="help">Version 27 · Ultra build 3</p>
 </div></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
@@ -843,7 +844,7 @@ function setMusic(on){musicOn=on;try{localStorage.setItem('tag.mus',on?'1':'0')}
  if(AU.c){AU.music.gain.cancelScheduledValues(0);AU.music.gain.value=on?.7:0}if(on&&(playing||inLobby))audioInit()}
 /* ---------- Eingabe ---------- */
 const keys={};let joy=null,aim=null,mouse=null,mouseT=0;
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(!e.repeat){if(e.code==='KeyF')toggleLight();if(e.code==='Space'||e.code==='KeyE')useItem();if(e.code==='KeyM')setMusic(!musicOn);if(e.code==='KeyC'||e.code==='Enter')carBtn();if(e.code==='KeyH'&&me&&me.cv>=0)sfx('horn');if(e.code==='ShiftLeft'||e.code==='ShiftRight')dash()}
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(!e.repeat){if(e.code==='KeyF')toggleLight();if(e.code==='Space'||e.code==='KeyE')useItem();if(e.code==='KeyM'&&!playing)setMusic(!musicOn);if(e.code==='KeyC'||e.code==='Enter')carBtn();if(e.code==='KeyH'&&me&&me.cv>=0)sfx('horn');if(e.code==='ShiftLeft'||e.code==='ShiftRight')dash()}
  keys[e.code]=1;if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault()});
 addEventListener('keyup',e=>{delete keys[e.code]});addEventListener('blur',()=>{for(const k in keys)delete keys[k]});
 cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){mouse=[e.clientX,e.clientY];mouseT=performance.now();return}
@@ -1083,7 +1084,7 @@ function hud(ents){const role=$('role');
  else{const i=ents.find(e=>e.it);role.className='pill';role.textContent=i?'Run! '+i.name+' is IT':'Waiting for players …'}
  const left=Math.max(0,Math.ceil(((phase==='break'?gs+COUNT:re)-sharedNow())/1000)),tEl=$('time');
  tEl.textContent=(phase==='break'?'Starts in ':'')+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');tEl.className='pill'+(phase==='play'&&left<=20?' low':'');
- $('mode').textContent=(mp?'Online · '+ents.length+' players · Code '+room.code:room?'Waiting for friends · '+netInfo():'Solo with bots')+(empOn()?' · EMP!':'');
+ $('mode').textContent=(room?'Code '+room.code+(conn?'':' · offline'):'Solo')+(empOn()?' · EMP!':'');
  const b=$('board');b.replaceChildren(...ents.map(e=>{const li=document.createElement('li'),i=document.createElement('i');i.style.background=e.col;
   li.append(i,document.createTextNode((e===me?'You':e.name)+' · tagged '+e.tg+'×'));if(e.it){const t=document.createElement('b');t.textContent=' IT';li.append(t)}return li}));
  const rs=$('res');if(phase==='over'){rs.classList.remove('off');const b=$('rBtn');if(b&&b.hidden&&performance.now()-resT>5000)b.hidden=false}
