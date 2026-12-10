@@ -29,8 +29,8 @@ rep('</style>',""".ub{margin:-4px 0 8px;font:12px 'Rubik Mono One',Rubik,sans-se
 #ulog summary{cursor:pointer;font-weight:600;color:#f0d9ff;min-height:28px}#ulog ol{margin:6px 0 2px;padding-left:18px;display:grid;gap:3px}#ulog b{color:#ff9cf0}#ulog p{margin:6px 0 2px;opacity:.75}
 </style>""")
 rep('<h1>Tag,<br><span>You\'re It</span></h1>','<h1>Tag,<br><span>You\'re It</span></h1><p class="ub">⚡ CLAUDE ULTRA CODE ⚡</p>')
-rep('<button id="ultra0" class="ultraBtn">⚡ Claude Ultra Code<small>experimental playground</small></button>',log+'<button id="ultra0" class="ultraBtn">← Back to normal mode<small>the classic game</small></button>')
-v=re.search(r'<p class="help">Version (\d+)</p>',s);rep(v.group(0),f'<p class="help">Version {v.group(1)} · Ultra build 3</p>')
+rep('<button id="ultra0" class="ultraMini">⚡ Claude Ultra Code</button>',log+'<button id="ultra0" class="ultraMini">← Back to normal mode</button>')
+v=re.search(r'<p class="ver">Version (\d+)</p>',s);rep(v.group(0),f'<p class="ver">Version {v.group(1)} · Ultra build 3</p>')
 rep("speed:{n:'Turbo',c:'#b6ff5c'}};","speed:{n:'Turbo',c:'#b6ff5c'},decoy:{n:'Decoy',c:'#ff7ad9'},radar:{n:'Radar',c:'#7dffb0'}};")
 rep("for(let i=0;i<6;i++){const[x,y]=freeTile(out,r),q=r();out.push({i,x:(x+.5)*T,y:(y+.5)*T,k:q<.12?'emp':q<.55?'smoke':'speed'})}",
     "for(let i=0;i<9;i++){const[x,y]=freeTile(out,r),q=r();out.push({i,x:(x+.5)*T,y:(y+.5)*T,k:q<.1?'emp':q<.32?'smoke':q<.58?'speed':q<.8?'decoy':'radar'})}")
