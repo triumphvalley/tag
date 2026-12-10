@@ -91,6 +91,13 @@ body:not(.play) :is(#hud,#board,#ctl,#trk){display:none}
 #lStart{width:100%;min-height:54px;font:20px 'Rubik Mono One',Rubik,sans-serif;background:var(--y);color:#1a1206;border:0;border-radius:14px;cursor:pointer;box-shadow:0 0 30px rgba(255,211,107,.4)}
 #lInfo{font-size:14px;color:var(--y);margin:12px 0 4px}
 .lrow{display:flex;justify-content:space-between;gap:12px}
+.mono{font-family:ui-monospace,Menlo,monospace!important;color:#7CFC9A!important;opacity:.85}
+#sudo{margin:6px 0 2px;text-align:left;background:#050805;border:1px solid #1e4d2b;border-radius:10px;padding:8px 10px;font:12px ui-monospace,Menlo,monospace;color:#7CFC9A}
+.sudoP{margin:0 0 6px}.sudoP span{color:#c8ffd6}
+#trkSel{display:grid;gap:4px}#trkSel button{text-align:left;background:transparent;border:1px solid #1e4d2b;border-radius:6px;color:#7CFC9A;font:12px ui-monospace,Menlo,monospace;padding:7px 8px;min-height:36px;cursor:pointer}
+#trkSel button[aria-pressed=true]{background:#123d1f;color:#e6ffe9;border-color:#7CFC9A}#trkSel button:disabled{opacity:.5}
+.ultraBtn{display:grid;gap:2px;width:100%;margin-top:12px;min-height:50px;border-radius:14px;border:2px solid #b44cff;background:linear-gradient(90deg,#1a0630,#2a0a3d,#0a1d3a);color:#f0d9ff;font:14px 'Rubik Mono One',Rubik,sans-serif;cursor:pointer;box-shadow:0 0 22px rgba(180,76,255,.45)}
+.ultraBtn small{font:11px Rubik,sans-serif;opacity:.7;letter-spacing:.06em}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud"><div id="role" class="pill">…</div><div id="time" class="pill">1:30</div><div id="mode" class="pill">Solo</div></div>
@@ -107,7 +114,9 @@ body:not(.play) :is(#hud,#board,#ctl,#trk){display:none}
   <ul id="lList"></ul>
   <button id="lStart">Start game</button>
   <p id="lInfo"></p>
-  <div class="lrow"><button id="lMus" class="link">Music: on</button><button id="lLeave" class="link">Leave lobby</button></div>
+  <div class="lrow"><button id="lMus" class="link">Music: on</button><button id="lSudo" class="link mono">$ sudo</button><button id="lLeave" class="link">Leave lobby</button></div>
+  <div id="sudo" hidden><p class="sudoP">root@tag:~# <span>select --track</span></p><div id="trkSel"></div></div>
+  <button id="ultra" class="ultraBtn">⚡ Claude Ultra Code<small>experimental playground</small></button>
 </div></div>
 <div id="start" class="ov"><div class="card">
   <h1>Tag,<br><span>You're It</span></h1>
@@ -118,10 +127,11 @@ body:not(.play) :is(#hud,#board,#ctl,#trk){display:none}
   <button id="go">Create lobby</button>
   <div id="joinRow"><input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" aria-label="Game code"><button id="join">Join</button></div>
   <button id="solo" class="link">Practice alone against bots</button>
+  <button id="ultra0" class="ultraBtn">⚡ Claude Ultra Code<small>experimental playground</small></button>
   <p id="net">Create a game and send your friends the link, or join with a code.</p>
   <p class="help">Move: WASD/arrows or left thumb. Aim light: mouse or right thumb. Light off: F. Use goodie: Space. Steal a car: C.</p>
   <p class="help">Every game is a new city. Water slows you down, ice is slippery. Rounds last 1:30. Whoever is IT at the end loses, everyone else wins. Goodies: smoke bomb (everything goes grey), EMP (all lights off for 5 s), turbo.</p>
-  <p class="help">Version 20</p>
+  <p class="help">Version 21</p>
 </div></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
@@ -362,7 +372,7 @@ function roundResult(view){const it=view.find(e=>e.it),nm=e=>e===me?'You':e.name
  if(it===me){setTimeout(()=>{if(lastRes&&phase==='over'){play('lost');play('tag',AU.c&&AU.c.currentTime+1.25)}},1600)}
  else if(lastRes.meWon)setTimeout(()=>{if(lastRes&&phase==='over')play('won')},1600)}
 let resT=0;
-function startGame(g){pickMap(g);trk=Math.floor(g/1000/7)%TRACKS.length;gs=g;re=g+COUNT+ROUND;lastRes=null;lastPhase='';newRound(Math.floor(g/1000)%1000000,re,fresh())}
+function startGame(g,tk){pickMap(g);trk=Number.isInteger(tk)&&tk>=0&&tk<TRACKS.length?tk:trkSel>=0?trkSel:Math.floor(g/1000/7)%TRACKS.length;gs=g;re=g+COUNT+ROUND;lastRes=null;lastPhase='';newRound(Math.floor(g/1000)%1000000,re,fresh())}
 function roundTick(view,others){const now=sharedNow();
  phase=now<gs+COUNT?'break':now<re?'play':'over';
  if(phase==='over'&&lastPhase!=='over')roundResult(view);
@@ -465,7 +475,7 @@ function lobbyStep(n,t){const bar=Math.floor(n/16),s=n%16,[root,tones]=LCH[bar%4
 // ---- Spielmusik: drei Tracks, gleiche Dramaturgie: Tempo steigt stufenlos, Instrumente blenden nach und nach ein,
 //      letzte 10 s Countdown, Drop bei 0 mit Schlussakkord. Welcher Track läuft, folgt aus dem Spielstart (alle gleich). ----
 const TRACKS=[{n:'Midnight Pursuit',b0:88,b1:152,key:0},{n:'Neon Undertow',b0:90,b1:156,key:2},{n:'Iron Sirens',b0:96,b1:164,key:3}];
-let trk=0;
+let trk=0,trkSel=-1;
 const GLEN=90,BEXP=1.4,GAP=.2;
 const bpmAt=e=>{const t=TRACKS[trk];return t.b0+(t.b1-t.b0)*Math.pow(Math.max(0,Math.min(GLEN,e))/GLEN,BEXP)};
 const stepsAt=e=>{const t=TRACKS[trk];return 4/60*(t.b0*e+(t.b1-t.b0)*GLEN/(BEXP+1)*Math.pow(Math.max(0,e)/GLEN,BEXP+1))};
@@ -484,38 +494,58 @@ function gameStep0(n,t,e){const sx=15/bpmAt(e),I=e/GLEN,left=GLEN-e,fin=left<=10
  const st=r(.65,.85);if(st>0&&[0,3,6,10,12].includes(s))for(const m of tones)synth(t,m+12,sx*1.1,'sawtooth',.028*st,2400,AU.dl);
  if(fin){const k=1-left/10;if(left>6?s%4===0:left>3?s%2===0:true)snare(t,.15+.35*k);if(left<=3){snare(t+sx/2,.4);hat(t,.12)}
   if(s%4===0)tone(t,55,.3,'sine',.35+.45*k,AU.mu,35)}}
-// Track 2 "Neon Undertow": e-Moll, Synthwave-Noir. Gläserne FM-Glocken, Shuffle-Hats, Claps, pumpender Offbeat-Bass, synkopierte Stabs.
-const GCH1=[[40,[52,55,59]],[36,[52,55,60]],[45,[52,57,60]],[47,[51,54,59]]],ARP1=[0,2,1,2,0,2,1,0,2,1,2,0,1,2,0,2];
+// Track 2 "Neon Undertow": e-Moll, Synthwave-Noir im Halftime-Groove. Durchlaufendes 16tel-Pluck-Arpeggio durchs Delay,
+//   Oktav-Bass, Gated-Reverb-Snare auf der 3, 80er-Tom-Fills und ein Sax-artiger Lead mit Vibrato.
+const GCH1=[[40,[52,55,59]],[36,[52,55,60]],[45,[52,57,60]],[47,[51,54,59]]];
 function glass(t,m,v,dest){tone(t,mf(m),1.6,'sine',v,dest);tone(t,mf(m)*3.5,.5,'sine',v*.35,dest);tone(t,mf(m)*7.1,.12,'sine',v*.12,dest)}
+function lead(t,m,d,v){const c=AU.c,o=c.createOscillator(),o2=c.createOscillator(),lf=c.createOscillator(),lg=c.createGain(),f=c.createBiquadFilter(),g=c.createGain();
+ o.type='sawtooth';o2.type='square';o.frequency.value=mf(m);o2.frequency.value=mf(m)*1.003;lf.frequency.value=5.3;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(22,t+d*.6);
+ lf.connect(lg);lg.connect(o.detune);lg.connect(o2.detune);f.type='lowpass';f.frequency.setValueAtTime(900,t);f.frequency.linearRampToValueAtTime(2600,t+.12);f.Q.value=3;
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.06);g.gain.setValueAtTime(v,t+d*.75);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+ o.connect(f);o2.connect(f);f.connect(g);g.connect(AU.dl);g.connect(AU.mu);for(const x of [o,o2,lf]){x.start(t);x.stop(t+d+.05)}}
+function gatedSnare(t,v){noise(t,.16,v,1600,.6,'bandpass',AU.mu);tone(t,180,.09,'triangle',v*.4,AU.mu,130);
+ const c=AU.c,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=AU.nb;f.type='bandpass';f.frequency.value=2200;g.gain.setValueAtTime(v*.5,t);g.gain.setValueAtTime(v*.45,t+.22);g.gain.linearRampToValueAtTime(.0001,t+.26);
+ s.connect(f);f.connect(g);g.connect(AU.rv);g.connect(AU.mu);s.start(t,Math.random()*.5);s.stop(t+.3)}
+const SAXP=[[0,4,8,10,12],[0,6,8,14],[0,2,4,8,12],[0,3,6,10]],PENT=[64,67,69,71,74,76,79];
 function gameStep1(n,t,e){const sx=15/bpmAt(e),I=e/GLEN,left=GLEN-e,fin=left<=10,bar=Math.floor(n/16),s=n%16,[root,tones]=GCH1[bar%4];
  const r=(a,b)=>Math.max(0,Math.min(1,(I-a)/(b-a)));
- if(s===0){for(const m of tones)synth(t,m,sx*16,'triangle',.07-.02*I,500+I*2200,AU.pad,[-7,7]);synth(t,root-12,sx*16,'sine',.12,200,AU.pad)}
- const kv=r(.04,.33);if(kv>0&&(s===0||(I>.2&&s===8)||(I>.42&&s%4===0)||(fin&&s%2===0)))kick(t,.35+.6*kv);
- if(I<.28&&(s===6||s===14))synth(t,root+12,sx*2,'sine',.22*(1-r(.12,.28))+.01,400,AU.dl);
- const bv=r(.1,.42);if(bv>0&&s%4===2)synth(t,root,sx*1.8,'sawtooth',.26*bv,260+I*900,AU.mu,[-6,6]);
- if(bv>0&&I>.6&&s%4===3)synth(t,root+12,sx,'sawtooth',.14*bv,500+I*900,AU.mu);
- const hv=r(.18,.48);if(hv>0&&s%4===2)hat(t,.08*hv,.14);const h2=r(.5,.78);if(h2>0&&s%2===1)hat(t,(s%4===3?.06:.03)*h2);
- const cv=r(.38,.58);if(cv>0&&!fin&&(s===4||s===12))clap(t);
- const av=r(.28,.6);if(av>0&&s%2===0)synth(t,tones[ARP1[s]]+12+(I>.78?12:0),sx*1.6,'sawtooth',.04*av,900+I*2200,AU.dl);
- const gl=1-r(.35,.65);if(gl>0&&(s===0||s===8)&&hsh(n*1.7)<.7){const pool=[64,67,71,74,76,79];glass(t,pool[Math.floor(hsh(n*2.3)*pool.length)],.07*gl,AU.rv)}
- const st=r(.62,.84);if(st>0&&[2,7,10,14].includes(s))for(const m of tones)synth(t,m+12,sx*.9,'square',.026*st,2800,AU.dl);
- if(fin){const k=1-left/10;if(left>6?s%4===0:left>3?s%2===0:true)clap(t);if(left<=3){snare(t+sx/2,.35);hat(t,.12)}
+ if(s===0){for(const m of tones)synth(t,m,sx*16,'sawtooth',.03,700+I*2600,AU.pad,[-18,-6,6,18]);synth(t,root-12,sx*16,'sine',.13,180,AU.pad)}
+ const av=r(.02,.3);if(av>0){const nt=[...tones,...tones.map(m=>m+12)],m=nt[(s*(bar%2?5:3))%6]+12;synth(t,m,sx*.7,'sawtooth',.05*av,600+I*3000,AU.dl)}
+ const kv=r(.05,.35);if(kv>0&&(s===0||(I>.25&&s===10)||(I>.55&&(s===6||s===14))||(fin&&s%4===0)))kick(t,.4+.55*kv);
+ const sv=r(.2,.45);if(sv>0&&!fin&&s===8)gatedSnare(t,.5*sv);
+ const bv=r(.14,.42);if(bv>0&&s%2===0)synth(t,root+(s%4===2?12:0),sx*1.2,'sawtooth',.2*bv,240+I*900,AU.mu,[-5,5]);
+ const hv=r(.3,.6);if(hv>0&&s%2===0)hat(t,(s%4===2?.07:.035)*hv,s%4===2?.12:.04);
+ const fv=r(.45,.75);if(fv>0&&bar%4===3&&s>=12)tone(t,[150,125,105,88][s-12],.3,'sine',.4*fv,AU.mu,[150,125,105,88][s-12]*.6);
+ const lv=r(.5,.8);if(lv>0&&bar%2===0){const ph=SAXP[(bar/2)%4];const i=ph.indexOf(s);if(i>=0){const nx=ph[i+1]??16,m=PENT[Math.floor(hsh(bar*7+i)*PENT.length)];lead(t,m+(I>.85?12:0),sx*(nx-s)*.95,.05*lv)}}
+ const gl=1-r(.2,.45);if(gl>0&&s===0&&bar%2===1)glass(t,PENT[Math.floor(hsh(bar)*PENT.length)]+12,.06*gl,AU.rv);
+ if(fin){const k=1-left/10;if(left>6?s%4===0:left>3?s%2===0:true)gatedSnare(t,.2+.3*k);if(left<=3){snare(t+sx/2,.35);hat(t,.12)}
   if(s%4===0)tone(t,mf(28+k*12),.35,'sine',.35+.45*k,AU.mu,36)}}
-// Track 3 "Iron Sirens": f-Moll/phrygisch, Industrial. Metall-Klänge, Trommeln, rollender 16tel-Bass, heulende Sirenen-Leads.
+// Track 3 "Iron Sirens": f-Moll/phrygisch, Industrial-Breakbeat. Dunkler Chor ("Ahh"-Formanten), verzerrter Bass,
+//   gebrochener Beat, Metall-Klänge statt Hi-Hats, Taiko-Trommeln und heulende Sirenen.
 const GCH2=[[41,[53,56,60]],[42,[54,58,61]],[37,[53,56,61]],[36,[52,55,60]]];
 function clank(t,v){noise(t,.09,v,3300,14,'bandpass',AU.mu);tone(t,1730,.07,'triangle',v*.25,AU.mu);noise(t,.2,v*.3,3300,14,'bandpass',AU.rv)}
 function tom(t,v,f){tone(t,f||120,.35,'sine',v,AU.mu,(f||120)*.55);noise(t,.05,v*.3,600,1,'lowpass',AU.mu)}
+function choir(t,ms,d,v){const c=AU.c,g=c.createGain(),f1=c.createBiquadFilter(),f2=c.createBiquadFilter();f1.type=f2.type='bandpass';f1.frequency.value=720;f2.frequency.value=1180;f1.Q.value=f2.Q.value=7;
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+d*.3);g.gain.setValueAtTime(v,t+d*.7);g.gain.exponentialRampToValueAtTime(.0001,t+d);f1.connect(g);f2.connect(g);g.connect(AU.rv);g.connect(AU.pad);
+ for(const m of ms)for(const dt of [-9,0,9]){const o=c.createOscillator();o.type='sawtooth';o.frequency.value=mf(m);o.detune.value=dt;o.connect(f1);o.connect(f2);o.start(t);o.stop(t+d+.05)}}
+let DCURVE=null;function dbass(t,m,d,v,cut){const c=AU.c;if(!DCURVE){DCURVE=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;DCURVE[i]=Math.tanh(x*4)}}
+ const o=c.createOscillator(),sh=c.createWaveShaper(),f=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';o.frequency.value=mf(m);sh.curve=DCURVE;f.type='lowpass';f.frequency.value=cut;f.Q.value=5;
+ g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(sh);sh.connect(f);f.connect(g);g.connect(AU.mu);o.start(t);o.stop(t+d+.05)}
+function siren(t,m,d,v){const c=AU.c,o=c.createOscillator(),g=c.createGain(),lf=c.createOscillator(),lg=c.createGain();o.type='triangle';o.frequency.value=mf(m);lf.frequency.value=.9;lg.gain.value=mf(m)*.12;lf.connect(lg);lg.connect(o.frequency);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.4);g.gain.setValueAtTime(v,t+d-.4);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AU.dl);g.connect(AU.rv);o.start(t);lf.start(t);o.stop(t+d+.05);lf.stop(t+d+.05)}
+const BRK=[0,3,6,10],BRK2=[0,3,6,10,11,14];
 function gameStep2(n,t,e){const sx=15/bpmAt(e),I=e/GLEN,left=GLEN-e,fin=left<=10,bar=Math.floor(n/16),s=n%16,[root,tones]=GCH2[bar%4];
  const r=(a,b)=>Math.max(0,Math.min(1,(I-a)/(b-a)));
- if(s===0){synth(t,root,sx*16,'square',.05-.015*I,180+I*900,AU.pad,[-5,5]);for(const m of tones)synth(t,m,sx*16,'sawtooth',.035,300+I*1500,AU.pad,[-12,12])}
- const kv=r(.03,.3);if(kv>0&&(s===0||(I>.2&&s===8)||(I>.4&&s%4===0)||(fin&&s%2===0))){kick(t,.4+.6*kv);noise(t,.07,.18*kv,180,1,'lowpass',AU.mu)}
- const cl=r(.05,.3);if(cl>0&&[3,7,11,14].includes(s)&&(I>.5||hsh(n)<.7))clank(t,.12*cl);
- const tv=1-r(.4,.7);if(tv>0&&(s===10||s===13)&&bar%2===1)tom(t,.35*tv,s===10?130:95);
- const bv=r(.12,.45);if(bv>0&&(s%2===0||I>.55))synth(t,root+(s%8===6?12:0)+(I>.75&&s%4===3?7:0),sx*.9,'sawtooth',.2*bv,220+I*1100,AU.mu,[-8,8]);
- const hv=r(.22,.52);if(hv>0&&s%2===0)hat(t,.06*hv,.03);const h2=r(.55,.8);if(h2>0&&s%2===1)hat(t,.04*h2,.02);
- const sv=r(.38,.6);if(sv>0&&!fin&&(s===4||s===12)){snare(t,.45*sv);clank(t,.08*sv)}
- const lv=r(.45,.75);if(lv>0&&s===0&&bar%2===0){const m=tones[2]+12;tone(t,mf(m),sx*8,'square',.035*lv,AU.dl,mf(m-1));tone(t,mf(m)*1.006,sx*8,'square',.03*lv,AU.rv,mf(m-1)*1.006)}
- const st=r(.66,.86);if(st>0&&[0,3,6,11].includes(s))for(const m of tones)synth(t,m+12,sx*1.2,'sawtooth',.03*st,2000,AU.dl,[-9,9]);
+ if(s===0&&bar%2===0)choir(t,[tones[0],tones[1],tones[2]+12],sx*32,.035+.02*I);
+ if(s===0)synth(t,root-12,sx*16,'sine',.15,140,AU.pad);
+ const kv=r(.04,.3);if(kv>0&&((I<.5?BRK:BRK2).includes(s)||(fin&&s%2===0)))kick(t,.4+.6*kv);
+ const tv=1-r(.35,.65);if(tv>0&&(s===0||s===6||s===8)&&hsh(n*1.3)<.8)tom(t,.35*tv,s===8?90:65);
+ const cl=r(.1,.4);if(cl>0&&[2,5,9,13,15].includes(s)&&(I>.5||hsh(n)<.6))clank(t,.1*cl);
+ const bv=r(.15,.45);if(bv>0&&[0,2,3,6,8,10,11,14].includes(s))dbass(t,root+(s===11?12:0),sx*(s===3||s===11?.8:1.6),.16*bv,250+I*1200);
+ const sv=r(.35,.6);if(sv>0&&!fin&&(s===4||s===12)){snare(t,.45*sv);clank(t,.08*sv)}if(sv>0&&!fin&&s===7)snare(t,.12*sv);
+ const hv=r(.5,.8);if(hv>0)noise(t,.03,(s%2?.03:.05)*hv,7500,8,'bandpass',AU.mu);
+ const lv=r(.4,.75);if(lv>0&&s===0&&bar%4===2)siren(t,tones[2]+12,sx*24,.05*lv);
+ const st=r(.68,.88);if(st>0&&[0,3,6].includes(s))for(const m of tones)synth(t,m+12,sx*1.1,'sawtooth',.03*st,1900,AU.dl,[-9,9]);
  if(fin){const k=1-left/10;if(left>6?s%4===0:left>3?s%2===0:true){snare(t,.15+.35*k);clank(t,.1+.1*k)}if(left<=3){snare(t+sx/2,.4);hat(t,.12)}
   if(s%4===0)tom(t,.4+.4*k,70)}}
 const gameStep=(n,t,e)=>[gameStep0,gameStep1,gameStep2][trk](n,t,e);
@@ -679,7 +709,7 @@ function attachRoom(r){room=r;
  r.onConnection(c=>{const was=conn;conn=c;if(was&&!c&&playing)flash('Connection lost',true)});
  r.onPeers(ch=>{lobbyN=ch.peers.length;for(const p of ch.peers)if(p.sameTab)myPeer=p.peer;
   for(const p of [...ch.joined,...ch.updated]){if(p.sameTab)continue;const q=p.presence||{};if(typeof q.n!=='string')continue;
-   roster.set(p.peer,{n:q.n.slice(0,14)||'Guest',c:cleanCol(q.c),hs:q.hs===1,ph:q.ph==='g'?'g':'l',gs:num(q.gs),t:performance.now()})}
+   roster.set(p.peer,{n:q.n.slice(0,14)||'Guest',c:cleanCol(q.c),hs:q.hs===1,ph:q.ph==='g'?'g':'l',gs:num(q.gs),tk:Number.isInteger(q.tk)?q.tk:-1,t:performance.now()})}
   for(const p of ch.left)roster.delete(p.peer);
   for(const p of [...ch.joined,...ch.updated]){if(p.sameTab||p.kind!=='viewer')continue;const q=p.presence||{};
    if(typeof q.x!=='number'){remotes.delete(p.peer);continue}
@@ -732,7 +762,7 @@ function netEvents(others){for(const r of others){const q=r.q;
 let sendT=0,beatT=0,lastSent='';
 function send(dt){if(!room||!me||!playing)return;sendT-=dt;beatT-=dt;if(sendT>0)return;sendT=.066;
  const p={n:myName,c:myCol,x:+(me.x/T).toFixed(2),y:+(me.y/T).toFixed(2),vx:+(me.vx/T).toFixed(2),vy:+(me.vy/T).toFixed(2),a:+me.a.toFixed(2),
-  ph:'g',hs:isHost?1:0,n:myName,c:myCol,it:me.it?1:0,s:me.s,tag:me.tag,tg:me.tg,fz:(me.frz>0||(me.it&&phase==='break'))?1:0,lo:me.lo?1:0,sp:me.spT>0?1:0,rd,gs,got:me.got,fx:me.fx,cv:me.cv,et:me.et,pk:me.pk};
+  ph:'g',hs:isHost?1:0,n:myName,c:myCol,it:me.it?1:0,s:me.s,tag:me.tag,tg:me.tg,fz:(me.frz>0||(me.it&&phase==='break'))?1:0,lo:me.lo?1:0,sp:me.spT>0?1:0,rd,gs,tk:trk,got:me.got,fx:me.fx,cv:me.cv,et:me.et,pk:me.pk};
  const j=JSON.stringify(p);if(j===lastSent&&beatT>0)return;if(beatT<=0){p.h=Date.now()%1e6;beatT=2}
  lastSent=j;room.presence(p).catch(()=>{})}
 
@@ -933,7 +963,7 @@ function setNet(t){$('net').textContent=t}
 const errText=e=>e==='lib'?'Network library failed to load. Reload the page.':'No game server reachable. Check your internet connection and try again.';
 function prep(){myName=(nm.value.trim()||'Player').slice(0,14);try{localStorage.setItem('tag.name',myName);localStorage.setItem('tag.col',myCol)}catch(e){}
  audioInit();if(AU.c&&AU.c.state!=='running')AU.c.resume().catch(()=>{})}
-function begin(g){me=mk(myName,myCol,fresh());playing=true;mp=false;bots=[];lastIt=null;startGame(g);document.body.classList.add('play');$('start').classList.add('off');$('lobby').classList.add('off');inLobby=false;nm.blur();codeIn.blur();
+function begin(g,tk){me=mk(myName,myCol,fresh());playing=true;mp=false;bots=[];lastIt=null;startGame(g,tk);document.body.classList.add('play');$('start').classList.add('off');$('lobby').classList.add('off');inLobby=false;nm.blur();codeIn.blur();
  if(room){const s=$('share');s.classList.remove('off');s.firstChild.textContent='Code '+room.code;try{history.replaceState(null,'','#'+room.code)}catch(e){}}}
 let busy=false;
 async function hostGame(){if(busy)return;busy=true;prep();setNet('Creating lobby …');
@@ -954,7 +984,7 @@ function showLobby(){inLobby=true;$('start').classList.add('off');$('lobby').cla
 function backToLobby(){lastGs=gs;playing=false;bots=[];me=null;document.body.classList.remove('play');$('res').classList.add('off');$('share').classList.add('off');lastSent='';
  room.presence({ph:'l',x:null,y:null,it:null,tag:null,gs:null,fz:null,cv:null,pk:null}).catch(()=>{});remotes.clear();showLobby()}
 function renderLobby(){const list=rosterFresh(),hostE=list.find(([,v])=>v.hs),now=sharedNow(),run=list.find(([,v])=>v.ph==='g'&&v.gs>lastGs&&now<v.gs+COUNT+ROUND);
- if(run){begin(run[1].gs);return}
+ if(run){begin(run[1].gs,run[1].tk);return}
  const ul=$('lList');ul.replaceChildren(...[[myPeer,{n:myName,c:myCol,hs:isHost}],...list].map(([id,v],k)=>{const li=document.createElement('li'),i=document.createElement('i');i.style.background=v.c;
   li.append(i,document.createTextNode(k===0?v.n+' (you)':v.n));if(v.hs){const b=document.createElement('b');b.textContent='Host';li.append(b)}return li}));
  const canStart=isHost||!hostE,st=$('lStart');st.hidden=!canStart;st.textContent=list.length?'Start game':'Start (with bots)';
@@ -964,6 +994,12 @@ setInterval(lobbyBeat,700);
 setInterval(()=>{if(!room||!myPeer)return;const l=rosterFresh(),h=l.find(([,v])=>v.hs);const master=isHost?myPeer:h?h[0]:[myPeer,...l.map(([id])=>id)].sort()[0];if(master!==myPeer)room.ping(master)},1200);
 $('lStart').onclick=()=>{if(!room)return;if(!isHost&&!rosterFresh().some(([,v])=>v.hs))isHost=true;begin(sharedNow())};
 $('lMus').onclick=()=>setMusic(!musicOn);
+$('lSudo').onclick=()=>{const b=$('sudo');b.hidden=!b.hidden;renderTrkSel()};
+function renderTrkSel(){const box=$('trkSel'),hostE=rosterFresh().find(([,v])=>v.hs),can=isHost||!hostE;
+ box.replaceChildren(...[-1,0,1,2].map(k=>{const b=document.createElement('button');b.textContent=(k<0?'--random':'--track "'+TRACKS[k].n+'"  '+TRACKS[k].b0+'→'+TRACKS[k].b1+' BPM');
+  b.setAttribute('aria-pressed',trkSel===k);b.disabled=!can;b.onclick=()=>{trkSel=k;renderTrkSel()};return b}));
+ if(!can){const p=document.createElement('p');p.style.margin='4px 0 0';p.textContent='permission denied: only the host picks the track';box.append(p)}}
+const goUltra=()=>{location.href='ultra.html'};$('ultra').onclick=goUltra;$('ultra0').onclick=goUltra;
 $('lLeave').onclick=()=>{location.href=location.pathname};
 function netInfo(){if(!room)return'offline';return conn?'Code '+room.code+' · '+room.servers()+'/3 Server':'Code '+room.code+' · disconnected'}
 }
