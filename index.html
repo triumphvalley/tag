@@ -66,7 +66,8 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--y);outline-offs
 #sw button{width:34px;height:34px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0}
 #sw button[aria-pressed=true]{border-color:#fff}
 #go{width:100%;min-height:54px;font:20px 'Rubik Mono One',Rubik,sans-serif;background:var(--y);color:#1a1206;border:0;border-radius:14px;cursor:pointer;box-shadow:0 0 30px rgba(255,211,107,.4)}
-#net{font-size:14px;margin:14px 0 6px;color:var(--y)}
+#net{font-size:14px;margin:18px 0 10px;color:var(--y)}
+#start #go{margin-top:16px}#start #solo{display:block;margin:6px auto 0}#start .ultraBtn{margin-top:8px}
 .help{font-size:13px;opacity:.7;margin:0 0 6px}
 #joinRow{display:flex;gap:8px;margin-top:12px}
 #joinRow input{flex:1;font:18px 'Rubik Mono One',Rubik,sans-serif;letter-spacing:.25em;text-transform:uppercase}
@@ -136,7 +137,7 @@ body:not(.play) :is(#hud,#board,#ctl,#trk){display:none}
   <p id="net">Create a game and send your friends the link, or join with a code.</p>
   <p class="help">Move: WASD/arrows or left thumb. Aim light: mouse or right thumb. Light off: F. Use goodie: Space. Steal a car or pet a dog: C. Dash: Shift.</p>
   <p class="help">Every game is a new city. Water slows you down, ice is slippery. Rounds last 1:30. Whoever is IT at the end loses, everyone else wins. Goodies: smoke bomb (everything goes grey), EMP (all lights off for 5 s), turbo.</p>
-  <p class="help">Version 28</p>
+  <p class="help">Version 29</p>
 </div></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
@@ -514,12 +515,11 @@ function tagFx(o,isMe){flash("Tag, you're it!",isMe);const m=$('msg'),sub=docume
 function roundResult(view){const it=view.find(e=>e.it),nm=e=>e===me?'You':e.name,cand=view.filter(e=>e!==it);
  const win=cand;
  lastRes={loser:it?nm(it):null,win:win.map(nm),meWon:win.includes(me),rows:view.map(e=>[nm(e),e.tg]).sort((a,b)=>a[1]-b[1])};
- const rs=$('res'),k=document.createElement('p'),w=document.createElement('div'),l=document.createElement('p'),list=document.createElement('p'),b=document.createElement('button');
+ const rs=$('res'),k=document.createElement('p'),w=document.createElement('div'),l=document.createElement('p'),b=document.createElement('button');
  w.className='rw'+(lastRes.meWon?'':' lost');w.textContent=lastRes.meWon?'YOU WON':'YOU LOST';k.className='rk';k.textContent=lastRes.win.length?'Winners: '+lastRes.win.join(' & '):'';
  l.className='lose';l.textContent=lastRes.loser?(lastRes.loser==='You'?'You were IT at the end – you lose.':lastRes.loser+' was IT at the end – lost.'):'';
- list.className='rl';list.textContent=lastRes.rows.map(r=>r[0]+': tagged '+r[1]+'×').join(' · ');
  b.id='rBtn';b.textContent=room?'Back to lobby':'Play again';b.hidden=true;b.onclick=()=>{if(room)backToLobby();else startGame(sharedNow())};
- rs.className='big';rs.replaceChildren(w,k,l,list,b);resT=performance.now();
+ rs.className='big';rs.replaceChildren(w,k,l,b);resT=performance.now();
  if(it===me){setTimeout(()=>{if(lastRes&&phase==='over'){play('lost');play('tag',AU.c&&AU.c.currentTime+1.25)}},1600)}
  else if(lastRes.meWon)setTimeout(()=>{if(lastRes&&phase==='over')play('won')},1600)}
 let resT=0;
