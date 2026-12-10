@@ -135,7 +135,7 @@ body:not(.play) :is(#hud,#board,#ctl,#trk){display:none}
   <p id="net">Create a game and send your friends the link, or join with a code.</p>
   <p class="help">Move: WASD/arrows or left thumb. Aim light: mouse or right thumb. Light off: F. Use goodie: Space. Steal a car: C. Dash: Shift.</p>
   <p class="help">Every game is a new city. Water slows you down, ice is slippery. Rounds last 1:30. Whoever is IT at the end loses, everyone else wins. Goodies: smoke bomb (everything goes grey), EMP (all lights off for 5 s), turbo.</p>
-  <p class="help">Version 23</p>
+  <p class="help">Version 24</p>
 </div></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
@@ -908,7 +908,7 @@ function render(lights,ents,live){
  const bolt=live&&lightningOn();
  // 3) alles, was sich bewegt (Autos, Goodies, Spieler), nur dort, wo Licht ist
  yc.setTransform(1,0,0,1,0,0);yc.globalCompositeOperation='source-over';yc.clearRect(0,0,dy.width,dy.height);yc.setTransform(...M);
- const vis=live?spots.filter(spotFree):[],main=ctx;ctx=yc;drawCars();
+ const vis=live?spots.filter(spotFree):[],main=ctx;ctx=yc;if(live)wxWorld();drawCars();
  for(const s of vis){drawSpot(s);const g=ctx.createRadialGradient(s.x,s.y,0,s.x,s.y,20);g.addColorStop(0,ITEMS[s.k].c+'55');g.addColorStop(1,ITEMS[s.k].c+'00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(s.x,s.y,20,0,7);ctx.fill()}
  for(const e of ents)drawP(e,e===me);
  ctx.globalCompositeOperation='lighter';for(const l of lights){if(!l.o||!l.p)continue;const g=ctx.createRadialGradient(l.x,l.y,0,l.x,l.y,l.rg),c=l.it?'255,60,50':'255,205,120';g.addColorStop(0,`rgba(${c},.3)`);g.addColorStop(1,`rgba(${c},0)`);ctx.fillStyle=g;poly(ctx,l);ctx.fill()}ctx.globalCompositeOperation='source-over';ctx=main;
@@ -930,7 +930,7 @@ function render(lights,ents,live){
    for(let i=0;i<9;i++){const an=i*0.7+tm*.3*(i%2?1:-1),d=i?T*1.3*gr:0,px=f.x+Math.cos(an)*d,py=f.y+Math.sin(an)*d,r=T*1.5*gr;
     const g=ctx.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,`rgba(140,140,140,${.95*fade})`);g.addColorStop(1,'rgba(120,120,120,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(px,py,r,0,7);ctx.fill()}}
   if(f.k==='e'&&a<900){ctx.strokeStyle=`rgba(89,195,255,${1-a/900})`;ctx.lineWidth=6;ctx.beginPath();ctx.arc(f.x,f.y,a*.9,0,7);ctx.stroke()}}
- if(live){wxWorld();xWorld(ents)}
+ if(live)xWorld(ents)
  ctx.setTransform(DPR,0,0,DPR,0,0);
  if(live){wxScreen();xScreen(ents)}
  if(me&&live&&smokeAt(me.x,me.y)){ctx.fillStyle='rgba(125,125,125,.9)';ctx.fillRect(0,0,W,H)}
