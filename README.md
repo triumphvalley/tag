@@ -9,6 +9,7 @@ A multiplayer game of tag in the dark: a top-down view of a city at night, visib
 - `F` light on/off, `Space` use goodie, `M` music.
 - Rounds last 1:30. Whoever is IT at the end loses. The winner is shown big; after 5 seconds a button takes you back to the lobby.
 - Water slows you down, ice is slippery (cars drift on it).
+- Sound effects: footsteps that depend on the ground (grass, street, wood, sand, ice, water), splashes, ice sliding, belt rattle, wall bumps, tire screech, an automatic car horn near players (`H` to honk), and ambient water and lamp buzz.
 - Goodies: smoke bomb, EMP (all lights and street lamps off for 5 s, rare), turbo. Your flashlight switches itself back on after 6 s.
 - Steal cars: walk up to a parked car and tap **Steal** (`C`). Cars are about twice as fast, have headlights, and tag with their whole body. Each ride has 12 s of gas; then you hop out and the car stays where you left it, for everyone.
 - Music is synced for everyone: cheerful lobby music, a mysterious in-game track that keeps getting faster and more intense, a wild countdown from 10, and a chord at 0 that holds for 5 s and fades out.
