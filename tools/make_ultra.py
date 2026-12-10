@@ -4,7 +4,12 @@ Run from the repo root:  python3 tools/make_ultra.py"""
 import pathlib,re
 R=pathlib.Path(__file__).resolve().parent.parent
 s=(R/'index.html').read_text();ext=(R/'tools/ultra.js').read_text()
-LOG=[('Police chopper','circles the city; its searchlight lights you up and marks you red on everyone\'s minimap'),
+LOG=[('Wild boar','charges at whoever it sees and knocks them over'),
+ ('Skunks','scare one and it sprays: you glow green and stink for 10 s, so everyone sees you in the dark'),
+ ('Angry swan','owns the pond. Wade in and it chases you, HONK!'),
+ ('Pigeon bombs','flying pigeons may score a direct hit on your screen'),
+ ('Treasure dog','your companion dog digs up goodies for you'),
+ ('Police chopper','circles the city; its searchlight lights you up and marks you red on everyone\'s minimap'),
  ('Tram 7','runs on a schedule along the longest road. Hear the bell, get out of the way, or get knocked flying'),
  ('Jump pads','yellow pads launch you across the street'),
  ('Neon graffiti','every tag leaves a glowing "TAG!" splat on the ground'),
@@ -14,7 +19,7 @@ LOG=[('Police chopper','circles the city; its searchlight lights you up and mark
  ('Decoy','drops a fake player with a sweeping flashlight'),
  ('Radar','arrows to every player for 4 s'),
  ('Juice','screen shake, particles, speed zoom and CLOSE CALL! escapes')]
-log='<details id="ulog"><summary>⚡ ULTRA BUILD 2 – what Claude added</summary><ol>'+''.join(f'<li><b>{a}</b> – {b}</li>' for a,b in LOG)+'</ol><p>Moved to the normal game: thunderstorm, footprints, dash, blackout, minimap.</p></details>\n  '
+log='<details id="ulog"><summary>⚡ ULTRA BUILD 3 – what Claude added</summary><ol>'+''.join(f'<li><b>{a}</b> – {b}</li>' for a,b in LOG)+'</ol><p>Plus everything from the normal game: storm, footprints, dash, blackout, minimap and the wild animals.</p></details>\n  '
 def rep(a,b,n=1):
     global s
     assert s.count(a)==n,(a,s.count(a));s=s.replace(a,b)
@@ -26,7 +31,7 @@ rep('</style>',""".ub{margin:-4px 0 8px;font:12px 'Rubik Mono One',Rubik,sans-se
 rep('<button id="ultra" class="ultraBtn">⚡ Claude Ultra Code<small>experimental playground</small></button>','<button id="ultra" class="ultraBtn">← Back to normal mode<small>the classic game</small></button>')
 rep('<h1>Tag,<br><span>You\'re It</span></h1>','<h1>Tag,<br><span>You\'re It</span></h1><p class="ub">⚡ CLAUDE ULTRA CODE ⚡</p>')
 rep('<button id="ultra0" class="ultraBtn">⚡ Claude Ultra Code<small>experimental playground</small></button>',log+'<button id="ultra0" class="ultraBtn">← Back to normal mode<small>the classic game</small></button>')
-v=re.search(r'<p class="help">Version (\d+)</p>',s);rep(v.group(0),f'<p class="help">Version {v.group(1)} · Ultra build 2</p>')
+v=re.search(r'<p class="help">Version (\d+)</p>',s);rep(v.group(0),f'<p class="help">Version {v.group(1)} · Ultra build 3</p>')
 rep("speed:{n:'Turbo',c:'#b6ff5c'}};","speed:{n:'Turbo',c:'#b6ff5c'},decoy:{n:'Decoy',c:'#ff7ad9'},radar:{n:'Radar',c:'#7dffb0'}};")
 rep("for(let i=0;i<6;i++){const[x,y]=freeTile(out,r),q=r();out.push({i,x:(x+.5)*T,y:(y+.5)*T,k:q<.12?'emp':q<.55?'smoke':'speed'})}",
     "for(let i=0;i<9;i++){const[x,y]=freeTile(out,r),q=r();out.push({i,x:(x+.5)*T,y:(y+.5)*T,k:q<.1?'emp':q<.32?'smoke':q<.58?'speed':q<.8?'decoy':'radar'})}")

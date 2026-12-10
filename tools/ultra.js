@@ -101,7 +101,7 @@ xWorld=()=>{const n=tm;
  // airborne ring under me
  if(U.air>0&&me){const k=U.air/.5;ctx.strokeStyle=`rgba(255,220,80,${k})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(me.x,me.y,R+10*(1-k)+4,0,7);ctx.stroke()}
  // sonar rings
- for(const r of U.rings){const a=n-r.t;if(a>2.2)continue;for(let k=0;k<3;k++){const q=a-k*.25;if(q<0)continue;ctx.strokeStyle=`rgba(255,60,60,${Math.max(0,.9-q/2)})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(r.x,r.y,20+q*220,0,7);ctx.stroke()}
+ for(const r of U.rings){const a=n-r.t;if(a>2.2||r.g)continue;for(let k=0;k<3;k++){const q=a-k*.25;if(q<0)continue;ctx.strokeStyle=`rgba(255,60,60,${Math.max(0,.9-q/2)})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(r.x,r.y,20+q*220,0,7);ctx.stroke()}
   ctx.fillStyle='#ff3b3b';ctx.beginPath();ctx.arc(r.x,r.y,8,0,7);ctx.fill()}U.rings=U.rings.filter(r=>n-r.t<2.2);
  // chopper: searchlight rim + body in the sky
  const h=U.heli;if(h){ctx.strokeStyle='rgba(200,230,255,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(h.sx,h.sy,T*2.2,0,7);ctx.stroke();
@@ -134,3 +134,36 @@ const _sfx=sfx;sfx=k=>{const c=AU.c;if(!c)return;const t=c.currentTime;
  if(k==='tram'){noise(t,.5,.6,500,1);tone(t,90,.5,'sawtooth',.2,null,40);tone(t,1568,.4,'triangle',.1);return}
  if(k==='spotted'){for(let i=0;i<4;i++)tone(t+i*.22,i%2?650:950,.2,'square',.06);return}
  if(k==='crash')U.shake=Math.max(U.shake,10);_sfx(k)};
+/* ---- build 3: the wild side (boar, skunks, swan, pigeon bombs, dog finds goodies) ---- */
+U.zoo=[];U.stink=new Map();U.poop=0;
+const _xMap3=xMap;xMap=()=>{_xMap3();U.zoo=[];const r=rng(MAPS[mapNo]*71+3);
+ const tl=f=>{const o=[];for(let i=0;i<GW*GH;i++)if(!grid[i]&&reach[i]&&f(i))o.push(i);return o},pick=a=>a.length?a[Math.floor(r()*a.length)]:-1;
+ const put=(k,z,i,o)=>{if(i<0)return;const x=(i%GW+.5)*T,y=(Math.floor(i/GW)+.5)*T;U.zoo.push({k,z,x,y,hx:x,hy:y,tx:x,ty:y,a:r()*6.28,t:0,ph:r()*6,mv:0,cd:0,...o})};
+ const grass=tl(i=>ground[i]===0&&!carHome[i]),water=[];for(let i=0;i<GW*GH;i++)if(ground[i]===5&&!grid[i])water.push(i);
+ put('boar','boar',pick(grass));put('skunk','skunk',pick(grass));put('skunk','skunk',pick(grass));if(water.length>8)put('duck','swan',pick(water))};
+function uPeople(others){return [me,...bots].map(e=>({x:e.x,y:e.y,e,car:e.cv>=0})).concat(others.map(r=>({x:r.x,y:r.y,e:r,car:r.q.cv>=0})))}
+function uKnock(p,fx,fy,why){const q=Math.hypot(fx,fy)||1;if(p.e===me){if(me.cv>=0)return;me.x+=fx/q*40;me.y+=fy/q*40;collideWalls(me);U.stun=Math.max(U.stun,1);U.shake=14;flash(why,true);burst(me.x,me.y,'255,200,120',20)}
+ else if(p.e.bot){p.e.x+=fx/q*40;p.e.y+=fy/q*40;collideWalls(p.e);p.e.next=null}}
+const _xTick3=xTick;xTick=(dt,others,ents)=>{_xTick3(dt,others,ents);const ppl=uPeople(others),au=uRun();
+ for(const a of U.zoo){a.ph+=dt;a.cd-=dt;let near=null,nd=1e9;for(const p of ppl){if(p.car)continue;const d=Math.hypot(p.x-a.x,p.y-a.y);if(d<nd){nd=d;near=p}}
+  if(a.z==='boar'){if(a.ch>0){a.ch-=dt;const nx=a.x+Math.cos(a.a)*330*dt,ny=a.y+Math.sin(a.a)*330*dt;if(aniOk('boar',nx,ny)){a.x=nx;a.y=ny}else a.ch=0;a.mv=1;
+    for(const p of ppl)if(!p.car&&Math.hypot(p.x-a.x,p.y-a.y)<R+12&&!(p.hitT>0)){uKnock(p,Math.cos(a.a),Math.sin(a.a),'BOAR!');a.ch=0;a.cd=4}continue}
+   if(near&&nd<T*3.2&&a.cd<=0){a.a=Math.atan2(near.y-a.y,near.x-a.x);a.ch=1.1;a.cd=3;if(au){const g=pd(a.x,a.y,T*14);if(g){noise(AU.c.currentTime,.4,.4,300,1.5,'bandpass',g);tone(AU.c.currentTime,110,.4,'sawtooth',.12,g,70)}}continue}}
+  if(a.z==='skunk'&&near&&nd<T*1.3&&a.cd<=0){a.cd=9;U.rings.push({x:a.x,y:a.y,t:tm,g:1});for(const p of ppl)if(Math.hypot(p.x-a.x,p.y-a.y)<T*1.9){U.stink.set(p.e,tm+10);if(p.e===me)flash('YOU STINK! Everyone can see you',true)}
+   if(au){const g=pd(a.x,a.y,T*12);if(g)noise(AU.c.currentTime,.8,.35,2500,.5,'highpass',g)}}
+  if(a.z==='swan'&&near&&nd<T*4&&groundAt(near.x,near.y)===5){aniMove(a,near.x,near.y,150,dt,false);if(nd<R+10&&a.cd<=0){a.cd=2.5;uKnock(near,near.x-a.x,near.y-a.y,'HONK!');if(au){const g=pd(a.x,a.y,T*12);if(g)for(const o of [0,.2])tone(AU.c.currentTime+o,420,.18,'sawtooth',.14,g,300)}}continue}
+  if((a.t-=dt)<=0)aniWander(a,T*3);aniMove(a,a.tx,a.ty,a.z==='boar'?50:a.z==='skunk'?30:40,dt,false)}
+ // stink trail, visible in the dark
+ for(const [e,t] of U.stink){if(tm>t){U.stink.delete(e);continue}if(Math.random()<dt*14)U.parts.push({x:e.x+(Math.random()-.5)*16,y:e.y+(Math.random()-.5)*16,vx:(Math.random()-.5)*20,vy:-20,l:1.2,col:'140,255,80'})}
+ // pigeons bomb you from above
+ if(U.poop>0)U.poop-=dt;for(const a of ANI.a)if(a.k==='pigeon'&&a.fly>0&&Math.hypot(a.x-me.x,a.y-me.y)<22&&U.poop<=0&&Math.random()<.35){U.poop=3;flash('Pigeon got you!',false);if(au)tone(AU.c.currentTime,900,.1,'sine',.08,null,300)}
+ // a companion dog sometimes digs up a goodie
+ const d=ANI.mine>=0?ANI.dogs[ANI.mine]:null;if(d&&phase==='play'){d.dig=(d.dig||14)-dt;if(d.dig<=0){d.dig=22+Math.random()*10;if(!item){const ks=Object.keys(ITEMS);item=ks[Math.floor(Math.random()*ks.length)];updItem();flash(d.name+' dug up '+ITEMS[item].n+'!',false);burst(d.x,d.y,'255,211,107',16);aniSnd('happy')}}}};
+const _aniDraw3=aniDraw;aniDraw=()=>{_aniDraw3();for(const a of U.zoo){if(!inView(a.x,a.y,30))continue;ctx.save();ctx.translate(a.x,a.y);ctx.rotate(a.a);
+  const E=(x,y,rx,ry,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,7);ctx.fill()};ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(2,3,12,7,0,0,7);ctx.fill();
+  if(a.z==='boar'){E(0,0,13,7.5,'#4a3426');E(11,0,6,5,'#5a4030');E(16,0,2.6,3,'#c99');ctx.fillStyle='#eee';for(const s of [-1,1])ctx.fillRect(14,s*3.5-.7,4,1.4);if(a.ch>0){ctx.fillStyle='#ff3b3b';ctx.font='bold 14px Rubik';ctx.textAlign='center';ctx.rotate(-a.a);ctx.fillText('!',0,-14)}}
+  else if(a.z==='skunk'){E(-10,0,7,5,'#111');E(-12,0,5,1.6,'#f2f2f2');E(0,0,7,4.5,'#1a1a1a');ctx.fillStyle='#f2f2f2';ctx.fillRect(-6,-1,12,2);E(6,0,3.5,3.2,'#1a1a1a')}
+  else{E(0,0,10,6.5,'#f4f4f0');ctx.strokeStyle='#f4f4f0';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(6,0);ctx.quadraticCurveTo(12,-6,14,0);ctx.stroke();E(15,0,1.8,1.2,'#e07020')}
+  ctx.restore()}};
+const _xWorld3=xWorld;xWorld=v=>{_xWorld3(v);for(const r of U.rings)if(r.g){const a=tm-r.t;if(a<2){ctx.fillStyle=`rgba(140,255,80,${.35*(1-a/2)})`;ctx.beginPath();ctx.arc(r.x,r.y,T*1.9*Math.min(1,a*3),0,7);ctx.fill()}}};
+const _xScreen3=xScreen;xScreen=v=>{_xScreen3(v);if(U.poop>1.2){ctx.fillStyle=`rgba(240,240,230,${Math.min(.9,(U.poop-1.2)*.6)})`;ctx.beginPath();ctx.ellipse(W*.7,H*.3,38,28,.4,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(W*.7+28,H*.3+30,9,7,0,0,7);ctx.fill()}};
