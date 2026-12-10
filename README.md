@@ -8,7 +8,7 @@ A multiplayer game of tag in the dark: a top-down view of a city at night. You c
 - Controls: WASD/arrow keys + mouse; on a phone, left thumb to move, right thumb to aim the light.
 - `F` light on/off, `Space` use goodie, `Shift` dash (Dash button on phones, 4 s cooldown), `M` music (lobby only; music can be switched off in the lobby).
 - Thunderstorm: rain, and lightning that lights up the whole city (and everyone in it) for a split second. Everyone leaves glowing footprints that fade after a few seconds (you only see them in your own light). From 0:45 to 0:30 a blackout kills all street lamps. A minimap top left shows the city layout and you.
-- Rounds last 1:30. Whoever is IT at the end loses, everyone else wins. The winner is shown big; after 5 seconds a button takes you back to the lobby.
+- Rounds last 1:30. Whoever is IT at the end loses, everyone else wins. You can tag back the player who tagged you after 3 seconds. The winner is shown big; after 5 seconds a button takes you back to the lobby.
 - Water slows you down, ice is slippery (cars drift on it).
 - Spatial sound: water waves and conveyor-belt machinery get louder the closer you are and come from the left or right; wading through water splashes for real. You hear other players' footsteps, splashes and car engines with distance and direction, so you can tell where they are in the dark. Plus surface footsteps, ice sliding, wall bumps, tire screech and an automatic car horn (`H` to honk).
 - Goodies (only a few per round): smoke bomb, EMP (all lights and street lamps off for 5 s, rare), turbo. Your flashlight switches itself back on after 6 s.

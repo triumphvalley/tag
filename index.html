@@ -16,7 +16,9 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#000;color:var(--ink);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;font:16px/1.45 Rubik,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-#hud{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none;justify-content:center}
+#hud{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:6px;flex-wrap:nowrap;pointer-events:none;justify-content:center}
+#hud .pill{white-space:nowrap;flex:none}#hud #role{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:430px){#hud .pill{font-size:13px;padding:6px 10px}}
 .pill{background:rgba(10,8,6,.72);border:1px solid rgba(255,211,107,.25);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:600;backdrop-filter:blur(4px)}
 #role.it{background:rgba(120,10,10,.85);border-color:var(--r);color:#fff}
 #time{font-variant-numeric:tabular-nums;color:var(--y)}
@@ -72,7 +74,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--y);outline-offs
 #joinRow{display:flex;gap:8px;margin-top:12px}
 #joinRow input{flex:1;font:18px 'Rubik Mono One',Rubik,sans-serif;letter-spacing:.25em;text-transform:uppercase}
 #join{min-height:50px;padding:0 18px;border-radius:12px;border:2px solid var(--y);background:transparent;color:var(--y);font:600 16px Rubik,sans-serif;cursor:pointer}
-#joinRow.hot{margin:0 0 4px}#joinRow.hot #join{background:var(--y);color:#1a1206;font:18px 'Rubik Mono One',Rubik,sans-serif;padding:0 22px}
+#joinRow.hot{margin:16px 0 4px}#start #go.alt{display:block;width:auto;min-height:44px;margin:10px auto 0;background:none;box-shadow:none;color:var(--ink);font:14px Rubik,sans-serif;text-decoration:underline;opacity:.75}#start #go.alt+#solo{margin-top:0}#joinRow.hot #join{background:var(--y);color:#1a1206;font:18px 'Rubik Mono One',Rubik,sans-serif;padding:0 22px}
 .link{margin-top:8px;background:none;border:0;color:var(--ink);opacity:.75;text-decoration:underline;font:14px Rubik,sans-serif;min-height:44px;cursor:pointer}
 #share{position:fixed;top:56px;left:10px;display:grid;gap:1px;text-align:left;background:rgba(16,13,9,.85);border:2px solid var(--y);color:var(--y);border-radius:12px;padding:6px 12px;font:15px 'Rubik Mono One',Rubik,sans-serif;cursor:pointer}
 #share small{font:12px Rubik,sans-serif;color:var(--ink);opacity:.8}
@@ -137,7 +139,7 @@ body:not(.play) :is(#hud,#board,#ctl,#trk){display:none}
   <p id="net">Create a game and send your friends the link, or join with a code.</p>
   <p class="help">Move: WASD/arrows or left thumb. Aim light: mouse or right thumb. Light off: F. Use goodie: Space. Steal a car or pet a dog: C. Dash: Shift.</p>
   <p class="help">Every game is a new city. Water slows you down, ice is slippery. Rounds last 1:30. Whoever is IT at the end loses, everyone else wins. Goodies: smoke bomb (everything goes grey), EMP (all lights off for 5 s), turbo.</p>
-  <p class="help">Version 29</p>
+  <p class="help">Version 30</p>
 </div></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
@@ -929,7 +931,7 @@ function mpLogic(dt,others){const n=others.length+1;
  if(me.it&&cur&&!cur.me){me.it=false;me.tag=null}
  if(!cur&&myPeer){const first=all.map(e=>e.peer).filter(Boolean).sort()[0];
   if(first===myPeer){me.it=true;me.s=Math.max(0,...all.map(e=>e.s))+1;me.frz=2;cur=all[0]}}
- if(cur&&!cur.me&&!me.it&&cur.tag&&cur.tag.p===myPeer&&cur.tag.s===cur.s){me.it=true;me.s=cur.s+1;me.nb=cur.peer;me.nbT=n<=2?3:Infinity;me.frz=1.5;me.tg++;me.tag=null;sfx('tag');cur={me:true,peer:myPeer}}
+ if(cur&&!cur.me&&!me.it&&cur.tag&&cur.tag.p===myPeer&&cur.tag.s===cur.s){me.it=true;me.s=cur.s+1;me.nb=cur.peer;me.nbT=3;me.frz=1.5;me.tg++;me.tag=null;sfx('tag');cur={me:true,peer:myPeer}}
  if(me.it&&me.tag&&(me.tagT-=dt)<=0)me.tag=null;
  if(me.it&&me.frz<=0&&!me.tag&&phase==='play')for(const r of others){if(r.peer===me.nb&&me.nbT>0)continue;
   if(bodyGap(me,{x:r.x,y:r.y,a:r.a,cv:r.q.cv})<5){me.tag={p:r.peer,s:me.s};me.tagT=1;sfx('tag');break}}
@@ -938,7 +940,7 @@ function mpLogic(dt,others){const n=others.length+1;
   if(phase==='play'&&was!==null&&(id==='me'||nm))tagFx(nm,id==='me');else if(id==='me')flash("You're IT!",true);else if(nm)flash(nm+' is IT',false)}}
 function soloLogic(){if(phase!=='play')return;const ents=[me,...bots],itE=ents.find(e=>e.it);if(!itE||itE.frz>0)return;
  for(const o of ents){if(o===itE||(o===itE.nb&&itE.nbT>0))continue;
-  if(bodyGap(o,itE)<4){itE.it=false;o.it=true;o.frz=1.5;o.nb=itE;o.nbT=ents.length<=2?3:Infinity;o.tg++;
+  if(bodyGap(o,itE)<4){itE.it=false;o.it=true;o.frz=1.5;o.nb=itE;o.nbT=3;o.tg++;
    sfx('tag');tagFx(o.name,o===me);return}}}
 
 let msgT=0;function flash(t,red){const m=$('msg');m.textContent=t;m.className='on'+(red?' red':'');msgT=1.8;if(red&&navigator.vibrate)try{navigator.vibrate(120)}catch(e){}}
@@ -1074,11 +1076,11 @@ function carUI(){const b=$('bCar');let k='';if(me.cv>=0)k='in'+Math.ceil(Math.ma
  if(k!==carUiK){carUiK=k;b.style.display=k?'':'none';b.className=me.cv>=0?'in':k==='dog'?'dog':'';b.firstChild.textContent=me.cv>=0?'Exit':k==='dog'?'Pet':'Steal';b.lastChild.textContent=me.cv>=0?Math.ceil(Math.max(0,me.fuel))+' s gas':'C'}
  engine(me.cv>=0?Math.abs(cars[me.cv].v):-1)}
 function hud(ents){const role=$('role');
- if(phase==='break'){role.className='pill'+(me.it?' it':'');role.textContent=me.it?"You're IT – wait …":'Run before it starts!'}
- else if(me.it){role.className='pill it';role.textContent=me.frz>0?"You're IT – counting … "+Math.ceil(me.frz):"You're IT – tag someone!"}
- else{const i=ents.find(e=>e.it);role.className='pill';role.textContent=i?'Run! '+i.name+' is IT':'Waiting for players …'}
+ if(phase==='break'){role.className='pill'+(me.it?' it':'');role.textContent=me.it?"You're IT – wait":'Run & hide!'}
+ else if(me.it){role.className='pill it';role.textContent=me.frz>0?"You're IT · "+Math.ceil(me.frz):"You're IT – tag!"}
+ else{const i=ents.find(e=>e.it);role.className='pill';role.textContent=i?'Run! '+i.name+' is IT':'Waiting …'}
  const left=Math.max(0,Math.ceil(((phase==='break'?gs+COUNT:re)-sharedNow())/1000)),tEl=$('time');
- tEl.textContent=(phase==='break'?'Starts in ':'')+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');tEl.className='pill'+(phase==='play'&&left<=20?' low':'');
+ tEl.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');tEl.className='pill'+(phase==='play'&&left<=20?' low':'');
  $('mode').textContent=(room?'Code '+room.code+(conn?'':' · offline'):'Solo')+(empOn()?' · EMP!':'');
  const b=$('board');b.replaceChildren(...ents.map(e=>{const li=document.createElement('li'),i=document.createElement('i');i.style.background=e.col;
   li.append(i,document.createTextNode((e===me?'You':e.name)+' · tagged '+e.tg+'×'));if(e.it){const t=document.createElement('b');t.textContent=' IT';li.append(t)}return li}));
@@ -1126,7 +1128,7 @@ $('sw').replaceChildren(...COLS.map(c=>{const b=document.createElement('button')
  b.onclick=()=>{myCol=c;for(const x of $('sw').children)x.setAttribute('aria-pressed',x===b);try{localStorage.setItem('tag.col',c)}catch(e){}lobbyBeat()};return b}));
 const CODECH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',newCode=()=>Array.from({length:4},()=>CODECH[Math.floor(Math.random()*CODECH.length)]).join('');
 const h0=(location.hash||'').slice(1).toUpperCase();
-if(/^[A-Z0-9]{4}$/.test(h0)){codeIn.value=h0;const jr=$('joinRow'),go=$('go');jr.classList.add('hot');go.parentNode.insertBefore(jr,go);go.className='link';go.textContent='Create your own lobby instead';$('join').textContent='Join';
+if(/^[A-Z0-9]{4}$/.test(h0)){codeIn.value=h0;const jr=$('joinRow'),go=$('go');jr.classList.add('hot');go.parentNode.insertBefore(jr,go);go.className='link alt';go.textContent='Create your own lobby instead';$('join').textContent='Join';
  setNet("You've been invited to game "+h0+'! Enter your name and tap Join.')}
 function setNet(t){$('net').textContent=t}
 const errText=e=>e==='lib'?'Network library failed to load. Reload the page.':'No game server reachable. Check your internet connection and try again.';
