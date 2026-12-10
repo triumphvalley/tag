@@ -135,7 +135,7 @@ body:not(.play) :is(#hud,#board,#ctl,#trk){display:none}
   <p id="net">Create a game and send your friends the link, or join with a code.</p>
   <p class="help">Move: WASD/arrows or left thumb. Aim light: mouse or right thumb. Light off: F. Use goodie: Space. Steal a car: C. Dash: Shift.</p>
   <p class="help">Every game is a new city. Water slows you down, ice is slippery. Rounds last 1:30. Whoever is IT at the end loses, everyone else wins. Goodies: smoke bomb (everything goes grey), EMP (all lights off for 5 s), turbo.</p>
-  <p class="help">Version 22</p>
+  <p class="help">Version 23</p>
 </div></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
@@ -368,7 +368,7 @@ for(const ev of ['pointerdown','touchend','keydown'])addEventListener(ev,()=>{if
 const FXK=['s','e'];
 const WX={L:[],lastNow:0,flashT:0,fp:[],fpT:0,dashT:0,dashCd:0,bo:false,rainP:[],mm:null};
 function wxRound(g){const r=rng(Math.floor(g/1000)+4242);WX.L=[];let t=g+COUNT+6000+r()*6000;while(t<g+COUNT+ROUND-4000){WX.L.push(t);t+=11000+r()*11000}WX.fp=[];WX.bo=false;WX.flashT=0;WX.dashCd=0}
-const blackout=()=>{if(!playing||phase!=='play')return false;const l=re-sharedNow();return l<45000&&l>33000};
+const blackout=()=>{if(!playing||phase!=='play')return false;const l=re-sharedNow();return l<45000&&l>30000};
 const lightningOn=()=>{if(!WX.flashT)return false;const a=sharedNow()-WX.flashT;return a>=0&&(a<220||(a>330&&a<520))};
 function mapBuilt(){mmBuild();xMap()}
 function mmBuild(){const c=$('mmap'),x=c.getContext('2d');x.fillStyle='#07060c';x.fillRect(0,0,132,96);
@@ -903,14 +903,15 @@ function render(lights,ents,live){
  drawWorld();drawTreeShadows();
  // 2) Lichtmaske: alle Lichtkegel, Laternen, eigener Schein
  mc.setTransform(1,0,0,1,0,0);mc.globalCompositeOperation='source-over';mc.clearRect(0,0,lm.width,lm.height);mc.globalCompositeOperation='lighter';mc.setTransform(...M);
- for(const l of lights){if(l.p){const g=mc.createRadialGradient(l.x,l.y,0,l.x,l.y,l.rg);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.55,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');mc.fillStyle=g;poly(mc,l);mc.fill()}
+ for(const l of lights){if(l.o)continue;if(l.p){const g=mc.createRadialGradient(l.x,l.y,0,l.x,l.y,l.rg);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.55,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');mc.fillStyle=g;poly(mc,l);mc.fill()}
   if(l.amb){const am=mc.createRadialGradient(l.x,l.y,0,l.x,l.y,l.amb);am.addColorStop(0,'rgba(255,255,255,.95)');am.addColorStop(1,'rgba(255,255,255,0)');mc.fillStyle=am;mc.beginPath();mc.arc(l.x,l.y,l.amb,0,7);mc.fill()}}
  const bolt=live&&lightningOn();
  // 3) alles, was sich bewegt (Autos, Goodies, Spieler), nur dort, wo Licht ist
  yc.setTransform(1,0,0,1,0,0);yc.globalCompositeOperation='source-over';yc.clearRect(0,0,dy.width,dy.height);yc.setTransform(...M);
  const vis=live?spots.filter(spotFree):[],main=ctx;ctx=yc;drawCars();
  for(const s of vis){drawSpot(s);const g=ctx.createRadialGradient(s.x,s.y,0,s.x,s.y,20);g.addColorStop(0,ITEMS[s.k].c+'55');g.addColorStop(1,ITEMS[s.k].c+'00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(s.x,s.y,20,0,7);ctx.fill()}
- for(const e of ents)drawP(e,e===me);ctx=main;
+ for(const e of ents)drawP(e,e===me);
+ ctx.globalCompositeOperation='lighter';for(const l of lights){if(!l.o||!l.p)continue;const g=ctx.createRadialGradient(l.x,l.y,0,l.x,l.y,l.rg),c=l.it?'255,60,50':'255,205,120';g.addColorStop(0,`rgba(${c},.3)`);g.addColorStop(1,`rgba(${c},0)`);ctx.fillStyle=g;poly(ctx,l);ctx.fill()}ctx.globalCompositeOperation='source-over';ctx=main;
  if(!bolt){yc.setTransform(1,0,0,1,0,0);yc.globalCompositeOperation='destination-in';yc.drawImage(lm,0,0);yc.globalCompositeOperation='source-over'}
  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(dy,0,0);world();
  drawTrees();drawLamps();
@@ -920,7 +921,7 @@ function render(lights,ents,live){
  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(dk,0,0);world();
  // Schein der Strahlen
  ctx.globalCompositeOperation='lighter';
- for(const l of lights){if(!l.p)continue;const g=ctx.createRadialGradient(l.x,l.y,0,l.x,l.y,l.rg),c=l.col||(l.it?'255,60,50':'255,205,120');
+ for(const l of lights){if(!l.p||l.o)continue;const g=ctx.createRadialGradient(l.x,l.y,0,l.x,l.y,l.rg),c=l.col||(l.it?'255,60,50':'255,205,120');
   g.addColorStop(0,`rgba(${c},.22)`);g.addColorStop(1,`rgba(${c},0)`);ctx.fillStyle=g;poly(ctx,l);ctx.fill()}
  ctx.globalCompositeOperation='source-over';
  // Effekte: Rauch und EMP-Welle
@@ -996,7 +997,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;tm+=dt;
  cam.x+=(me.x-cam.x)*Math.min(1,dt*9);cam.y+=(me.y-cam.y)*Math.min(1,dt*9);
  const emp=empOn();for(const e of ents)e.sp=e.spT>0;
  const view=[...ents,...others.map(r=>({x:r.x,y:r.y,a:r.a,col:r.q.col,name:r.q.name,it:r.q.it,frz:r.q.fz?1:0,tg:r.q.tg,lo:r.q.lo,sp:r.q.sp,cv:r.q.cv}))];
- render([...view.map(e=>mkLight(e,e===me,emp)),...lampLights(emp)],view,true);
+ render([...view.map(e=>{const l=mkLight(e,e===me,emp);l.o=e!==me;return l}),...lampLights(emp)],view,true);
  if((hudT-=dt)<=0){hudT=.25;hud(view);trkHud()}
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
