@@ -112,7 +112,7 @@ body:not(.play) :is(#hud,#board,#ctl){display:none}
   <p id="net">Create a game and send your friends the link, or join with a code.</p>
   <p class="help">Move: WASD/arrows or left thumb. Aim light: mouse or right thumb. Light off: F. Use goodie: Space. Steal a car: C.</p>
   <p class="help">Every game is a new city. Water slows you down, ice is slippery. Rounds last 1:30. Whoever is IT at the end loses. Goodies: smoke bomb (everything goes grey), EMP (all lights off for 5 s), turbo.</p>
-  <p class="help">Version 17</p>
+  <p class="help">Version 18</p>
 </div></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
@@ -535,25 +535,57 @@ function sfx(k){const c=AU.c;if(!c)return;const t=c.currentTime;
  else if(k==='iceOn'){tone(t,2300,.35,'sine',.035,null,3400);noise(t,.2,.06,7000,2,'highpass')}
  else if(k==='belt'){tone(t,160,.2,'sawtooth',.06,null,420)}
  else if(k==='crash'){noise(t,.35,.6,700,1.5);tone(t,70,.3,'sawtooth',.25,null,40)}}
+/* ---------- Raumklang: Umgebung (Wasser, Laufbänder) als Dauer-Loops, Schritte der anderen mit Entfernung und Richtung ---------- */
 let stepAcc=.6,lastG=-1,wasBelt=false,ambT=0;
-function foot(g,t,sp){const v=.55+Math.min(.45,sp/400);
- if(g===5){noise(t,.2,.24*v,600+Math.random()*600,1.4);noise(t+.05,.12,.1*v,2300,2)}
- else if(g===6){noise(t,.05,.08*v,6500,3,'highpass');tone(t,1700+Math.random()*500,.04,'sine',.018)}
- else if(g===7){noise(t,.1,.15*v,2400,.7);noise(t+.03,.06,.08*v,4200,1)}
- else if(g===0){noise(t,.08,.11*v,800,.7,'lowpass')}
- else if(g===3){tone(t,130+Math.random()*40,.07,'triangle',.09*v);noise(t,.03,.05*v,1400,2)}
- else{noise(t,.04,.13*v,3000,1.5);tone(t,210+Math.random()*30,.03,'square',.014)}}
-function fxTick(dt,others){const c=AU.c;if(!c||c.state!=='running'||!me)return;const t=c.currentTime,g=groundAt(me.x,me.y),sp=Math.hypot(me.vx,me.vy);
- if(lastG>=0&&g!==lastG){if(g===5)sfx('splashIn');else if(lastG===5)sfx('splashOut');else if(g===6)sfx('iceOn')}lastG=g;
- if(me.cv<0){if(sp>40){stepAcc+=dt*sp/(g===5?75:g===6?140:100);if(stepAcc>=1){stepAcc-=1;foot(g,t,sp)}}else stepAcc=.6;
+function pd(x,y,maxD){const dx=x-me.x,dy=y-me.y,d=Math.hypot(dx,dy);if(d>maxD)return null;const c=AU.c,g=c.createGain(),v=1-d/maxD;g.gain.value=v*v;
+ if(c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,dx/(T*5)));g.connect(p);p.connect(AU.m);setTimeout(()=>{try{g.disconnect();p.disconnect()}catch(e){}},2000)}else g.connect(AU.m);return g}
+function splash(t,dest,k){k=k||1;noise(t,.6,.5*k,750,.8,null,dest);noise(t+.03,.4,.25*k,2600,1.2,null,dest);tone(t,330,.3,'sine',.08*k,dest,110);
+ for(let i=0;i<5;i++)tone(t+.12+Math.random()*.4,900+Math.random()*1100,.05,'sine',.05*k,dest,1600+Math.random()*900)}
+function foot(g,t,sp,dest){const v=.55+Math.min(.45,sp/400),D=dest||AU.m;
+ if(g===5){noise(t,.28,.34*v,450+Math.random()*500,1.1,null,D);noise(t+.05,.16,.14*v,2100,2,null,D);tone(t+.07,650+Math.random()*700,.07,'sine',.05*v,D,1500);tone(t+.16,900+Math.random()*700,.05,'sine',.035*v,D,1800)}
+ else if(g===6){noise(t,.05,.09*v,6500,3,'highpass',D);tone(t,1700+Math.random()*500,.04,'sine',.02,D)}
+ else if(g===7){noise(t,.1,.16*v,2400,.7,null,D);noise(t+.03,.06,.08*v,4200,1,null,D)}
+ else if(g===0){noise(t,.08,.13*v,800,.7,'lowpass',D)}
+ else if(g===3){tone(t,130+Math.random()*40,.07,'triangle',.1*v,D);noise(t,.03,.06*v,1400,2,null,D)}
+ else{noise(t,.04,.15*v,3000,1.5,null,D);tone(t,210+Math.random()*30,.03,'square',.016,D)}}
+function ambInit(){const c=AU.c;if(AU.amb||!c||!AU.nb)return;
+ const bus=()=>{const g=c.createGain();g.gain.value=0;if(c.createStereoPanner){const p=c.createStereoPanner();g.connect(p);p.connect(AU.m);return{g,p}}g.connect(AU.m);return{g,p:null}};
+ const src=()=>{const s=c.createBufferSource();s.buffer=AU.nb;s.loop=true;s.start(0,Math.random());return s};
+ const filt=(type,f,q)=>{const b=c.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q||1;return b};
+ const lfo=(f,depth,target)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.value=depth;o.connect(g);g.connect(target);o.start()};
+ // Wellen: tiefes Rauschen, langsam an- und abschwellend, dazu feines Plätschern
+ const w=bus(),wa=c.createGain();wa.gain.value=.55;lfo(.19,.35,wa.gain);lfo(.31,.2,wa.gain);const s1=src(),f1=filt('lowpass',600,.7);s1.connect(f1);f1.connect(wa);wa.connect(w.g);
+ const wb=c.createGain();wb.gain.value=.12;lfo(1.7,.1,wb.gain);lfo(2.9,.06,wb.gain);const s2=src(),f2=filt('bandpass',2300,1.4);s2.connect(f2);f2.connect(wb);wb.connect(w.g);
+ // Laufband: Motorbrummen + ratterndes Klackern im Takt
+ const b=bus(),o=c.createOscillator();o.type='sawtooth';o.frequency.value=55;const ol=filt('lowpass',260,1),og=c.createGain();og.gain.value=.5;o.connect(ol);ol.connect(og);og.connect(b.g);o.start();
+ const o2=c.createOscillator();o2.type='square';o2.frequency.value=110.6;const o2g=c.createGain();o2g.gain.value=.06;o2.connect(o2g);o2g.connect(ol);o2.start();
+ const s3=src(),f3=filt('bandpass',1900,4),ca=c.createGain();ca.gain.value=.5;lfo(7.5,.5,ca.gain);s3.connect(f3);f3.connect(ca);ca.connect(b.g);
+ const s4=src(),f4=filt('highpass',5000,.7),sq=c.createGain();sq.gain.value=.05;lfo(.6,.04,sq.gain);s4.connect(f4);f4.connect(sq);sq.connect(b.g);
+ // Waten: eigenes Durch-das-Wasser-Rauschen
+ const wd=bus(),wv=c.createGain();wv.gain.value=.6;lfo(4.2,.4,wv.gain);const s5=src(),f5=filt('bandpass',850,.9);s5.connect(f5);f5.connect(wv);wv.connect(wd.g);
+ AU.amb={w,b,wd}}
+function ambSet(k,v,pan){const a=AU.amb&&AU.amb[k];if(!a)return;const t=AU.c.currentTime;a.g.gain.setTargetAtTime(v,t,.2);if(a.p&&pan!==undefined)a.p.pan.setTargetAtTime(pan,t,.2)}
+function ambOff(){if(AU.amb)for(const k of ['w','b','wd'])ambSet(k,0)}
+function fxTick(dt,others){const c=AU.c;if(!c||c.state!=='running'||!me)return;ambInit();const t=c.currentTime,g=groundAt(me.x,me.y),sp=Math.hypot(me.vx,me.vy);
+ if(lastG>=0&&g!==lastG){if(g===5)splash(t,AU.m);else if(lastG===5)noise(t,.3,.22,1500,1);else if(g===6)sfx('iceOn')}lastG=g;
+ if(me.cv<0){if(sp>40){stepAcc+=dt*sp/(g===5?70:g===6?140:100);if(stepAcc>=1){stepAcc-=1;foot(g,t,sp)}}else stepAcc=.6;
   if(g===6&&sp>70&&Math.random()<dt*7)noise(t,.3,.05*Math.min(1,sp/220),5200,.7,'highpass');
-  if(me.belt){if((AU.bt=(AU.bt||0)-dt)<=0){AU.bt=.12;noise(t,.04,.1,1700,6);tone(t,90,.05,'square',.025)}if(!wasBelt)sfx('belt')}wasBelt=!!me.belt}
+  if(me.belt&&!wasBelt)sfx('belt');wasBelt=!!me.belt}
  else{const cr=cars[me.cv];if(cr&&Math.abs(cr.v)>120&&tm-(AU.hT||0)>2)for(const o of [...bots,...others.map(r=>({x:r.x,y:r.y,a:r.a,cv:r.q.cv}))])if(bodyGap(me,o)<26){AU.hT=tm;sfx('horn');break}}
- for(const r of others){const rg=groundAt(r.x,r.y);if(r.lg!==undefined&&rg===5&&r.lg!==5){const d=Math.hypot(r.x-me.x,r.y-me.y);if(d<T*9)noise(t,.45,.4*(1-d/(T*9)),800,.8)}r.lg=rg}
- if((ambT-=dt)<=0){ambT=.45;let n=0,lamp=false;const tx=Math.floor(me.x/T),ty=Math.floor(me.y/T);
-  for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const x=tx+i,y=ty+j;if(x>=0&&y>=0&&x<GW&&y<GH&&(ground[y*GW+x]===5||grid[y*GW+x]===5))n++}
-  if(n)for(let k=0;k<2;k++)noise(t+k*.2+Math.random()*.1,.4,Math.min(.07,n*.005),350+Math.random()*450,2.5);
-  for(const l of lamps)if(Math.hypot(l.x-me.x,l.y-me.y)<T*1.2&&!empOn())lamp=true;if(lamp)tone(t,120,.45,'sawtooth',.006)}}
+ ambSet('wd',g===5?.5*Math.min(1,sp/150):0);
+ // andere Spieler (und Bots): Schritte, Platscher, Motoren – leiser, je weiter weg, links/rechts im Stereo
+ const ppl=[...bots.map(b=>({k:b,x:b.x,y:b.y,sp:Math.hypot(b.vx,b.vy),cv:b.cv})),...others.map(r=>({k:r,x:r.x,y:r.y,sp:Math.hypot(r.q.vx,r.q.vy),cv:r.q.cv}))];
+ for(const o of ppl){const k=o.k,og=groundAt(o.x,o.y);
+  if(k.lg!==undefined&&og===5&&k.lg!==5){const d=pd(o.x,o.y,T*12);if(d)splash(t,d)}k.lg=og;
+  if(o.cv>=0){if(tm-(k.eT||0)>.13){k.eT=tm;const d=pd(o.x,o.y,T*11);if(d)tone(t,38+Math.min(o.sp,CMAX)*.22,.15,'sawtooth',.12,d)}continue}
+  if(o.sp<40){k.sa=.6;continue}k.sa=(k.sa||0)+dt*o.sp/(og===5?70:100);
+  if(k.sa>=1){k.sa-=1;const d=pd(o.x,o.y,T*(og===5?11:og===0?6:8));if(d)foot(og,t,o.sp,d)}}
+ // Umgebung: Wasser und Laufbänder in der Nähe, mit Richtung
+ if((ambT-=dt)<=0){ambT=.15;const tx=Math.floor(me.x/T),ty=Math.floor(me.y/T),RR=5;let ws=0,wx=0,bs=0,bx=0;
+  for(let j=-RR;j<=RR;j++)for(let i=-RR;i<=RR;i++){const x=tx+i,y=ty+j;if(x<0||y<0||x>=GW||y>=GH)continue;const n=y*GW+x,cx=(x+.5)*T-me.x,cy=(y+.5)*T-me.y,d=Math.hypot(cx,cy),f=Math.max(0,1-d/(RR*T));if(!f)continue;const f2=f*f;
+   if(ground[n]===5||grid[n]===5){ws+=f2;wx+=f2*cx/(d+T)}if(belt[n]>=0){bs+=f2;bx+=f2*cx/(d+T)}}
+  ambSet('w',Math.min(.4,ws*.05),ws?Math.max(-.8,Math.min(.8,wx/ws*1.6)):0);
+  ambSet('b',Math.min(.32,bs*.09)*(me.belt?1.4:1),bs?Math.max(-.8,Math.min(.8,bx/bs*1.6)):0)}}
 function engine(v){const c=AU.c;if(!c)return;if(!AU.eng){if(v<0)return;const o=c.createOscillator(),o2=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';o2.type='square';f.type='lowpass';f.frequency.value=520;g.gain.value=0;
   o.connect(f);o2.connect(f);f.connect(g);g.connect(c.destination);o.start();o2.start();AU.eng={o,o2,g}}
  const e=AU.eng,on=v>=0&&musicOn,t=c.currentTime,r=Math.min(1,Math.max(0,v)/CMAX);
@@ -790,7 +822,7 @@ function hud(ents){const role=$('role');
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;tm+=dt;
  if(msgT>0&&(msgT-=dt)<=0)$('msg').classList.remove('on');
- if(!playing||!me){cam.x=GW*T/2+Math.cos(tm*.2)*T*4;cam.y=GH*T/2+Math.sin(tm*.25)*T*4;
+ if(!playing||!me){ambOff();cam.x=GW*T/2+Math.cos(tm*.2)*T*4;cam.y=GH*T/2+Math.sin(tm*.25)*T*4;
   const fake={x:cam.x,y:cam.y,a:tm*.6,it:false};render([mkLight(fake,false,false),...lampLights(false)],[],false);requestAnimationFrame(frame);return}
  const others=fresh(),wasMp=mp;mp=others.length>0;const wantBots=!mp&&(!room||rosterFresh().length===0);
  if(mp&&!wasMp){me.it=false;me.s=0;me.tag=null;lastIt=null;if(bots.length)flash('Players joined!',false)}
