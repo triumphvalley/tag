@@ -146,7 +146,7 @@ body:not(.play) :is(#hud,#board,#ctl,#trk){display:none}
   <p id="net"></p>
   <div class="links" id="sLinks"><button id="solo" class="link">Practice vs bots</button><button id="how0" class="link">How to play</button></div>
   <button id="ultra0" class="ultraMini">⚡ Claude Ultra Code</button>
-  <p class="ver">Version 34</p>
+  <p class="ver">Version 35</p>
 </div></div>
 <div id="how" class="ov off"><div class="card">
   <h2 class="lt">How to play</h2>
@@ -409,7 +409,7 @@ function wxTick(dt,others,ents){const now=sharedNow();
   if(WX.fp.length>500)WX.fp.splice(0,WX.fp.length-500)}
  // Sonar für den Fänger: alle 10 s kurz Pfeile zu allen anderen
  const itNow=me.it&&phase==='play';if(itNow&&!WX.wasIt)WX.son=3;WX.wasIt=itNow;
- if(itNow&&me.frz<=0&&(WX.son-=dt)<=0){WX.son=10;WX.sonA=2.5;WX.sonP=tm;flash('SONAR',false);
+ if(itNow&&me.frz<=0&&(WX.son-=dt)<=0){WX.son=10;WX.sonA=2.5;WX.sonP=tm;
   if(AU.c&&AU.c.state==='running'){const t=AU.c.currentTime;tone(t,1250,.9,'sine',.2,null,1180);tone(t+.3,1250,.6,'sine',.07,null,1180)}}
  if(WX.sonA>0){WX.sonA-=dt;if(!itNow)WX.sonA=0}
  WX.tg=WX.sonA>0?[...ents.filter(e=>e!==me),...others].map(e=>({x:e.x,y:e.y})):[];

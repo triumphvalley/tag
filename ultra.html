@@ -150,7 +150,7 @@ body:not(.play) :is(#hud,#board,#ctl,#trk){display:none}
   <div class="links" id="sLinks"><button id="solo" class="link">Practice vs bots</button><button id="how0" class="link">How to play</button></div>
   <details id="ulog"><summary>⚡ ULTRA BUILD 4 – normal mode + 20 extras</summary><p class="base">Everything from normal mode, plus:</p><ol><li><b>Banana peel</b> <i>NEW</i> – new goodie: drop it, and whoever steps on it slips and spins. Hidden in the dark!</li><li><b>Disco fountains</b> <i>NEW</i> – every 40 s the plazas turn into a light show for 10 s, with a beat you can hear</li><li><b>Fireworks finale</b> <i>NEW</i> – in the last 25 s fireworks burst over the city and light up random spots</li><li><b>Ice-cream truck</b> <i>NEW</i> – drives up and down a street playing its jingle. Catch it for a free Turbo</li><li><b>Raccoon thieves</b> <i>NEW</i> – raccoons sneak up and steal your goodie. Catch the thief to get it back</li><li><b>Wild boar</b> – charges at whoever it sees and knocks them over</li><li><b>Skunks</b> – scare one and it sprays: you glow green and stink for 10 s, so everyone sees you in the dark</li><li><b>Angry swan</b> – owns the pond. Wade in and it chases you, HONK!</li><li><b>Pigeon bombs</b> – flying pigeons may score a direct hit on your screen</li><li><b>Treasure dog</b> – your companion dog digs up goodies for you</li><li><b>Police chopper</b> – circles the city; its searchlight lights you up and marks you red on everyone's minimap</li><li><b>Tram 7</b> – runs on a schedule along the longest road. Hear the bell, get out of the way, or get knocked flying</li><li><b>Jump pads</b> – yellow pads launch you across the street</li><li><b>Neon graffiti</b> – every tag leaves a glowing "TAG!" splat on the ground</li><li><b>Fireflies</b> – glow in the parks, light up whoever walks through, and scatter when you come close</li><li><b>Portals</b> – two linked pairs, step in and pop out on the other side</li><li><b>Reverse sonar</b> – every 15 s the runners see a red ping where IT is</li><li><b>Decoy</b> – drops a fake player with a sweeping flashlight</li><li><b>Radar</b> – arrows to every player for 4 s</li><li><b>Juice</b> – screen shake, particles, speed zoom and CLOSE CALL! escapes</li></ol></details>
   <button id="ultra0" class="ultraMini">← Back to normal mode</button>
-  <p class="ver">Version 34 · Ultra build 4</p>
+  <p class="ver">Version 35 · Ultra build 4</p>
 </div></div>
 <div id="how" class="ov off"><div class="card">
   <h2 class="lt">How to play</h2>
@@ -413,7 +413,7 @@ function wxTick(dt,others,ents){const now=sharedNow();
   if(WX.fp.length>500)WX.fp.splice(0,WX.fp.length-500)}
  // Sonar für den Fänger: alle 10 s kurz Pfeile zu allen anderen
  const itNow=me.it&&phase==='play';if(itNow&&!WX.wasIt)WX.son=3;WX.wasIt=itNow;
- if(itNow&&me.frz<=0&&(WX.son-=dt)<=0){WX.son=10;WX.sonA=2.5;WX.sonP=tm;flash('SONAR',false);
+ if(itNow&&me.frz<=0&&(WX.son-=dt)<=0){WX.son=10;WX.sonA=2.5;WX.sonP=tm;
   if(AU.c&&AU.c.state==='running'){const t=AU.c.currentTime;tone(t,1250,.9,'sine',.2,null,1180);tone(t+.3,1250,.6,'sine',.07,null,1180)}}
  if(WX.sonA>0){WX.sonA-=dt;if(!itNow)WX.sonA=0}
  WX.tg=WX.sonA>0?[...ents.filter(e=>e!==me),...others].map(e=>({x:e.x,y:e.y})):[];
