@@ -143,7 +143,7 @@ body:not(.play) :is(#hud,#board,#ctl,#trk){display:none}
   <p id="net"></p>
   <div class="links" id="sLinks"><button id="solo" class="link">Practice vs bots</button><button id="how0" class="link">How to play</button></div>
   <button id="ultra0" class="ultraMini">⚡ Claude Ultra Code</button>
-  <p class="ver">Version 32</p>
+  <p class="ver">Version 33</p>
 </div></div>
 <div id="how" class="ov off"><div class="card">
   <h2 class="lt">How to play</h2>
@@ -153,6 +153,7 @@ body:not(.play) :is(#hud,#board,#ctl,#trk){display:none}
    <li><b>Dash</b> (Shift) for a short burst. <b>Goodies</b> (Space): smoke bomb, EMP, turbo.</li>
    <li><b>Steal a car</b> or <b>pet a dog</b> (C). Dogs may bite – or join you.</li>
    <li>Rounds last 1:30. Whoever is <b>IT at the end loses</b>, everyone else wins. You can tag back after 3 s.</li>
+   <li>As <b>IT</b>, a <b>sonar</b> shows you every 10 s where everyone is.</li>
    <li>Every game is a new city: water slows you down, ice is slippery.</li>
   </ul>
   <button id="howX" class="sec">Got it</button>
@@ -387,7 +388,7 @@ setInterval(()=>{if(AU.c&&AU.c.state!=='running')audioWake()},700);
 for(const ev of ['pointerdown','touchend','keydown'])addEventListener(ev,()=>{if(AU.c&&AU.c.state!=='running')audioWake()},{passive:true});
 /* ---------- Gewitter, Fussspuren, Dash, Blackout, Minimap ---------- */
 const FXK=['s','e'];
-const WX={L:[],lastNow:0,flashT:0,fp:[],fpT:0,dashT:0,dashCd:0,bo:false,rainP:[],mm:null};
+const WX={son:10,sonA:0,sonP:0,wasIt:false,tg:[],L:[],lastNow:0,flashT:0,fp:[],fpT:0,dashT:0,dashCd:0,bo:false,rainP:[],mm:null};
 function wxRound(g){const r=rng(Math.floor(g/1000)+4242);WX.L=[];let t=g+COUNT+6000+r()*6000;while(t<g+COUNT+ROUND-4000){WX.L.push(t);t+=11000+r()*11000}WX.fp=[];WX.bo=false;WX.flashT=0;WX.dashCd=0;aniRound()}
 const blackout=()=>{if(!playing||phase!=='play')return false;const l=re-sharedNow();return l<45000&&l>30000};
 const lightningOn=()=>{if(!WX.flashT)return false;const a=sharedNow()-WX.flashT;return a>=0&&(a<220||(a>330&&a<520))};
@@ -403,6 +404,12 @@ function wxTick(dt,others,ents){const now=sharedNow();
  if((WX.fpT-=dt)<=0){WX.fpT=.2;for(const e of [...ents,...others.map(r=>({x:r.x,y:r.y,a:r.a,it:r.q.it,cv:r.q.cv,vx:r.q.vx,vy:r.q.vy,k:r}))]){if(e.cv>=0||Math.hypot(e.vx||0,e.vy||0)<50||groundAt(e.x,e.y)===5)continue;
    const o=e.k||e;o.fs=!o.fs;const a=Math.atan2(e.vy,e.vx),sd=o.fs?5:-5;WX.fp.push({x:e.x-Math.sin(a)*sd,y:e.y+Math.cos(a)*sd,a,col:e.it?'255,70,60':'190,140,255',t:tm})}
   if(WX.fp.length>500)WX.fp.splice(0,WX.fp.length-500)}
+ // Sonar für den Fänger: alle 10 s kurz Pfeile zu allen anderen
+ const itNow=me.it&&phase==='play';if(itNow&&!WX.wasIt)WX.son=3;WX.wasIt=itNow;
+ if(itNow&&me.frz<=0&&(WX.son-=dt)<=0){WX.son=10;WX.sonA=2.5;WX.sonP=tm;flash('SONAR',false);
+  if(AU.c&&AU.c.state==='running'){const t=AU.c.currentTime;tone(t,1250,.9,'sine',.2,null,1180);tone(t+.3,1250,.6,'sine',.07,null,1180)}}
+ if(WX.sonA>0){WX.sonA-=dt;if(!itNow)WX.sonA=0}
+ WX.tg=WX.sonA>0?[...ents.filter(e=>e!==me),...others].map(e=>({x:e.x,y:e.y})):[];
  xTick(dt,others,ents)}
 function wxWorld(){for(const f of WX.fp){const a=tm-f.t;if(a>6||!inView(f.x,f.y,10))continue;ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.a);ctx.fillStyle=`rgba(${f.col},${.42*(1-a/6)})`;ctx.beginPath();ctx.ellipse(0,0,5,3,0,0,7);ctx.fill();ctx.restore()}
  WX.fp=WX.fp.filter(f=>tm-f.t<6)}
@@ -410,6 +417,11 @@ function wxScreen(){if(!playing||!me)return;const now=sharedNow();
  if(!WX.rainP.length)for(let i=0;i<90;i++)WX.rainP.push([Math.random(),Math.random(),.6+Math.random()*.6]);
  ctx.strokeStyle='rgba(170,200,255,.22)';ctx.lineWidth=1;ctx.beginPath();for(const d of WX.rainP){const x=((d[0]+tm*.12*d[2])%1)*W,y=((d[1]+tm*.9*d[2])%1)*H;ctx.moveTo(x,y);ctx.lineTo(x-4,y+14)}ctx.stroke();
  if(WX.flashT){const a=now-WX.flashT,v=a<0?0:a<120?.85:a<220?.2:a<330?.6:a<700?.6*(1-(a-330)/370):0;if(v>0){ctx.fillStyle=`rgba(225,232,255,${v*.35})`;ctx.fillRect(0,0,W,H)}}
+ if(WX.sonA>0){const k=Math.min(1,WX.sonA/.6),a0=tm-WX.sonP,px=W/2+(me.x-cam.x)*S,py=H/2+(me.y-cam.y)*S;
+  if(a0<1.2){ctx.strokeStyle=`rgba(255,80,80,${.7*(1-a0/1.2)})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(px,py,30+a0*Math.max(W,H)*.6,0,7);ctx.stroke()}
+  for(const e of WX.tg){const dx=e.x-me.x,dy=e.y-me.y,a=Math.atan2(dy,dx),d=Math.hypot(dx,dy),rr=Math.min(W,H)*.36;ctx.save();ctx.globalAlpha=k;ctx.translate(W/2+Math.cos(a)*rr,H/2+Math.sin(a)*rr);ctx.rotate(a);
+   ctx.fillStyle='rgba(255,80,80,.95)';ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(-9,-10);ctx.lineTo(-4,0);ctx.lineTo(-9,10);ctx.closePath();ctx.fill();
+   ctx.rotate(-a);ctx.fillStyle='#fff';ctx.font='600 11px Rubik,sans-serif';ctx.textAlign='center';ctx.fillText(Math.round(d/T)+'m',0,24);ctx.restore()}}
  const c=$('mmap'),x=c.getContext('2d');if(WX.mm)x.putImageData(WX.mm,0,0);xMini(x);x.fillStyle='#fff';x.beginPath();x.arc(me.x/16,me.y/16,2.6,0,7);x.fill();x.strokeStyle='rgba(255,255,255,.7)';x.strokeRect(Math.max(0,(cam.x-W/2/S)/16),Math.max(0,(cam.y-H/2/S)/16),W/S/16,H/S/16)}
 /* ---------- Tiere: wild und frei. Hunde kann man zähmen, wenn sie wollen ---------- */
 const ANI={a:[],dogs:[],mine:-1,stun:0,fx:[],petCd:0,owlT:9};

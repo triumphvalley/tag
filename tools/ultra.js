@@ -30,7 +30,7 @@ function tramPos(now){const m=U.tram;if(!m)return null;const len=m.x1-m.x0,per=l
 xTick=(dt,others,ents)=>{const now=sharedNow(),all=[...ents.map(e=>({e,x:e.x,y:e.y,it:e.it,cv:e.cv})),...others.map(r=>({e:r,x:r.x,y:r.y,it:r.q.it,cv:r.q.cv}))];
  // sonar every 15 s
  const sk=phase==='play'?Math.floor((now-gs-COUNT)/15000):-1;if(sk>=1&&sk!==U.sonarK){U.sonarK=sk;const itE=all.find(a=>a.it);
-  if(itE){if(itE.e===me){U.arrowsT=1.8;flash('SONAR',false)}else U.rings.push({x:itE.x,y:itE.y,t:tm});
+  if(itE){if(itE.e!==me)U.rings.push({x:itE.x,y:itE.y,t:tm});
    if(uRun()){const d=pd(itE.x,itE.y,T*40)||AU.m;tone(AU.c.currentTime,1250,.9,'sine',.22,d,1180);tone(AU.c.currentTime+.25,1250,.6,'sine',.08,d,1180)}}}
  for(const k of ['radarT','arrowsT','pcd','padCd','air','stun'])if(U[k]>0)U[k]-=dt;U.shake*=Math.exp(-dt*9);
  // portals

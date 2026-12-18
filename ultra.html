@@ -145,9 +145,9 @@ body:not(.play) :is(#hud,#board,#ctl,#trk){display:none}
   <div id="joinRow"><input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" aria-label="Game code"><button id="join">Join</button></div>
   <p id="net"></p>
   <div class="links" id="sLinks"><button id="solo" class="link">Practice vs bots</button><button id="how0" class="link">How to play</button></div>
-  <details id="ulog"><summary>⚡ ULTRA BUILD 4 – normal mode + 20 extras</summary><p class="base">Everything from normal mode, plus:</p><ol><li><b>Banana peel</b> <i>NEW</i> – new goodie: drop it, and whoever steps on it slips and spins. Hidden in the dark!</li><li><b>Disco fountains</b> <i>NEW</i> – every 40 s the plazas turn into a light show for 10 s, with a beat you can hear</li><li><b>Fireworks finale</b> <i>NEW</i> – in the last 25 s fireworks burst over the city and light up random spots</li><li><b>Ice-cream truck</b> <i>NEW</i> – drives up and down a street playing its jingle. Catch it for a free Turbo</li><li><b>Raccoon thieves</b> <i>NEW</i> – raccoons sneak up and steal your goodie. Catch the thief to get it back</li><li><b>Wild boar</b> – charges at whoever it sees and knocks them over</li><li><b>Skunks</b> – scare one and it sprays: you glow green and stink for 10 s, so everyone sees you in the dark</li><li><b>Angry swan</b> – owns the pond. Wade in and it chases you, HONK!</li><li><b>Pigeon bombs</b> – flying pigeons may score a direct hit on your screen</li><li><b>Treasure dog</b> – your companion dog digs up goodies for you</li><li><b>Police chopper</b> – circles the city; its searchlight lights you up and marks you red on everyone's minimap</li><li><b>Tram 7</b> – runs on a schedule along the longest road. Hear the bell, get out of the way, or get knocked flying</li><li><b>Jump pads</b> – yellow pads launch you across the street</li><li><b>Neon graffiti</b> – every tag leaves a glowing "TAG!" splat on the ground</li><li><b>Fireflies</b> – glow in the parks, light up whoever walks through, and scatter when you come close</li><li><b>Portals</b> – two linked pairs, step in and pop out on the other side</li><li><b>Sonar</b> – every 15 s the tagger pings: you see where IT is, IT sees arrows to you</li><li><b>Decoy</b> – drops a fake player with a sweeping flashlight</li><li><b>Radar</b> – arrows to every player for 4 s</li><li><b>Juice</b> – screen shake, particles, speed zoom and CLOSE CALL! escapes</li></ol></details>
+  <details id="ulog"><summary>⚡ ULTRA BUILD 4 – normal mode + 20 extras</summary><p class="base">Everything from normal mode, plus:</p><ol><li><b>Banana peel</b> <i>NEW</i> – new goodie: drop it, and whoever steps on it slips and spins. Hidden in the dark!</li><li><b>Disco fountains</b> <i>NEW</i> – every 40 s the plazas turn into a light show for 10 s, with a beat you can hear</li><li><b>Fireworks finale</b> <i>NEW</i> – in the last 25 s fireworks burst over the city and light up random spots</li><li><b>Ice-cream truck</b> <i>NEW</i> – drives up and down a street playing its jingle. Catch it for a free Turbo</li><li><b>Raccoon thieves</b> <i>NEW</i> – raccoons sneak up and steal your goodie. Catch the thief to get it back</li><li><b>Wild boar</b> – charges at whoever it sees and knocks them over</li><li><b>Skunks</b> – scare one and it sprays: you glow green and stink for 10 s, so everyone sees you in the dark</li><li><b>Angry swan</b> – owns the pond. Wade in and it chases you, HONK!</li><li><b>Pigeon bombs</b> – flying pigeons may score a direct hit on your screen</li><li><b>Treasure dog</b> – your companion dog digs up goodies for you</li><li><b>Police chopper</b> – circles the city; its searchlight lights you up and marks you red on everyone's minimap</li><li><b>Tram 7</b> – runs on a schedule along the longest road. Hear the bell, get out of the way, or get knocked flying</li><li><b>Jump pads</b> – yellow pads launch you across the street</li><li><b>Neon graffiti</b> – every tag leaves a glowing "TAG!" splat on the ground</li><li><b>Fireflies</b> – glow in the parks, light up whoever walks through, and scatter when you come close</li><li><b>Portals</b> – two linked pairs, step in and pop out on the other side</li><li><b>Reverse sonar</b> – every 15 s the runners see a red ping where IT is</li><li><b>Decoy</b> – drops a fake player with a sweeping flashlight</li><li><b>Radar</b> – arrows to every player for 4 s</li><li><b>Juice</b> – screen shake, particles, speed zoom and CLOSE CALL! escapes</li></ol></details>
   <button id="ultra0" class="ultraMini">← Back to normal mode</button>
-  <p class="ver">Version 32 · Ultra build 4</p>
+  <p class="ver">Version 33 · Ultra build 4</p>
 </div></div>
 <div id="how" class="ov off"><div class="card">
   <h2 class="lt">How to play</h2>
@@ -157,6 +157,7 @@ body:not(.play) :is(#hud,#board,#ctl,#trk){display:none}
    <li><b>Dash</b> (Shift) for a short burst. <b>Goodies</b> (Space): smoke bomb, EMP, turbo.</li>
    <li><b>Steal a car</b> or <b>pet a dog</b> (C). Dogs may bite – or join you.</li>
    <li>Rounds last 1:30. Whoever is <b>IT at the end loses</b>, everyone else wins. You can tag back after 3 s.</li>
+   <li>As <b>IT</b>, a <b>sonar</b> shows you every 10 s where everyone is.</li>
    <li>Every game is a new city: water slows you down, ice is slippery.</li>
   </ul>
   <button id="howX" class="sec">Got it</button>
@@ -391,7 +392,7 @@ setInterval(()=>{if(AU.c&&AU.c.state!=='running')audioWake()},700);
 for(const ev of ['pointerdown','touchend','keydown'])addEventListener(ev,()=>{if(AU.c&&AU.c.state!=='running')audioWake()},{passive:true});
 /* ---------- Gewitter, Fussspuren, Dash, Blackout, Minimap ---------- */
 const FXK=['s','e'];
-const WX={L:[],lastNow:0,flashT:0,fp:[],fpT:0,dashT:0,dashCd:0,bo:false,rainP:[],mm:null};
+const WX={son:10,sonA:0,sonP:0,wasIt:false,tg:[],L:[],lastNow:0,flashT:0,fp:[],fpT:0,dashT:0,dashCd:0,bo:false,rainP:[],mm:null};
 function wxRound(g){const r=rng(Math.floor(g/1000)+4242);WX.L=[];let t=g+COUNT+6000+r()*6000;while(t<g+COUNT+ROUND-4000){WX.L.push(t);t+=11000+r()*11000}WX.fp=[];WX.bo=false;WX.flashT=0;WX.dashCd=0;aniRound()}
 const blackout=()=>{if(!playing||phase!=='play')return false;const l=re-sharedNow();return l<45000&&l>30000};
 const lightningOn=()=>{if(!WX.flashT)return false;const a=sharedNow()-WX.flashT;return a>=0&&(a<220||(a>330&&a<520))};
@@ -407,6 +408,12 @@ function wxTick(dt,others,ents){const now=sharedNow();
  if((WX.fpT-=dt)<=0){WX.fpT=.2;for(const e of [...ents,...others.map(r=>({x:r.x,y:r.y,a:r.a,it:r.q.it,cv:r.q.cv,vx:r.q.vx,vy:r.q.vy,k:r}))]){if(e.cv>=0||Math.hypot(e.vx||0,e.vy||0)<50||groundAt(e.x,e.y)===5)continue;
    const o=e.k||e;o.fs=!o.fs;const a=Math.atan2(e.vy,e.vx),sd=o.fs?5:-5;WX.fp.push({x:e.x-Math.sin(a)*sd,y:e.y+Math.cos(a)*sd,a,col:e.it?'255,70,60':'190,140,255',t:tm})}
   if(WX.fp.length>500)WX.fp.splice(0,WX.fp.length-500)}
+ // Sonar für den Fänger: alle 10 s kurz Pfeile zu allen anderen
+ const itNow=me.it&&phase==='play';if(itNow&&!WX.wasIt)WX.son=3;WX.wasIt=itNow;
+ if(itNow&&me.frz<=0&&(WX.son-=dt)<=0){WX.son=10;WX.sonA=2.5;WX.sonP=tm;flash('SONAR',false);
+  if(AU.c&&AU.c.state==='running'){const t=AU.c.currentTime;tone(t,1250,.9,'sine',.2,null,1180);tone(t+.3,1250,.6,'sine',.07,null,1180)}}
+ if(WX.sonA>0){WX.sonA-=dt;if(!itNow)WX.sonA=0}
+ WX.tg=WX.sonA>0?[...ents.filter(e=>e!==me),...others].map(e=>({x:e.x,y:e.y})):[];
  xTick(dt,others,ents)}
 function wxWorld(){for(const f of WX.fp){const a=tm-f.t;if(a>6||!inView(f.x,f.y,10))continue;ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.a);ctx.fillStyle=`rgba(${f.col},${.42*(1-a/6)})`;ctx.beginPath();ctx.ellipse(0,0,5,3,0,0,7);ctx.fill();ctx.restore()}
  WX.fp=WX.fp.filter(f=>tm-f.t<6)}
@@ -414,6 +421,11 @@ function wxScreen(){if(!playing||!me)return;const now=sharedNow();
  if(!WX.rainP.length)for(let i=0;i<90;i++)WX.rainP.push([Math.random(),Math.random(),.6+Math.random()*.6]);
  ctx.strokeStyle='rgba(170,200,255,.22)';ctx.lineWidth=1;ctx.beginPath();for(const d of WX.rainP){const x=((d[0]+tm*.12*d[2])%1)*W,y=((d[1]+tm*.9*d[2])%1)*H;ctx.moveTo(x,y);ctx.lineTo(x-4,y+14)}ctx.stroke();
  if(WX.flashT){const a=now-WX.flashT,v=a<0?0:a<120?.85:a<220?.2:a<330?.6:a<700?.6*(1-(a-330)/370):0;if(v>0){ctx.fillStyle=`rgba(225,232,255,${v*.35})`;ctx.fillRect(0,0,W,H)}}
+ if(WX.sonA>0){const k=Math.min(1,WX.sonA/.6),a0=tm-WX.sonP,px=W/2+(me.x-cam.x)*S,py=H/2+(me.y-cam.y)*S;
+  if(a0<1.2){ctx.strokeStyle=`rgba(255,80,80,${.7*(1-a0/1.2)})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(px,py,30+a0*Math.max(W,H)*.6,0,7);ctx.stroke()}
+  for(const e of WX.tg){const dx=e.x-me.x,dy=e.y-me.y,a=Math.atan2(dy,dx),d=Math.hypot(dx,dy),rr=Math.min(W,H)*.36;ctx.save();ctx.globalAlpha=k;ctx.translate(W/2+Math.cos(a)*rr,H/2+Math.sin(a)*rr);ctx.rotate(a);
+   ctx.fillStyle='rgba(255,80,80,.95)';ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(-9,-10);ctx.lineTo(-4,0);ctx.lineTo(-9,10);ctx.closePath();ctx.fill();
+   ctx.rotate(-a);ctx.fillStyle='#fff';ctx.font='600 11px Rubik,sans-serif';ctx.textAlign='center';ctx.fillText(Math.round(d/T)+'m',0,24);ctx.restore()}}
  const c=$('mmap'),x=c.getContext('2d');if(WX.mm)x.putImageData(WX.mm,0,0);xMini(x);x.fillStyle='#fff';x.beginPath();x.arc(me.x/16,me.y/16,2.6,0,7);x.fill();x.strokeStyle='rgba(255,255,255,.7)';x.strokeRect(Math.max(0,(cam.x-W/2/S)/16),Math.max(0,(cam.y-H/2/S)/16),W/S/16,H/S/16)}
 /* ---------- Tiere: wild und frei. Hunde kann man zähmen, wenn sie wollen ---------- */
 const ANI={a:[],dogs:[],mine:-1,stun:0,fx:[],petCd:0,owlT:9};
@@ -1228,7 +1240,7 @@ function tramPos(now){const m=U.tram;if(!m)return null;const len=m.x1-m.x0,per=l
 xTick=(dt,others,ents)=>{const now=sharedNow(),all=[...ents.map(e=>({e,x:e.x,y:e.y,it:e.it,cv:e.cv})),...others.map(r=>({e:r,x:r.x,y:r.y,it:r.q.it,cv:r.q.cv}))];
  // sonar every 15 s
  const sk=phase==='play'?Math.floor((now-gs-COUNT)/15000):-1;if(sk>=1&&sk!==U.sonarK){U.sonarK=sk;const itE=all.find(a=>a.it);
-  if(itE){if(itE.e===me){U.arrowsT=1.8;flash('SONAR',false)}else U.rings.push({x:itE.x,y:itE.y,t:tm});
+  if(itE){if(itE.e!==me)U.rings.push({x:itE.x,y:itE.y,t:tm});
    if(uRun()){const d=pd(itE.x,itE.y,T*40)||AU.m;tone(AU.c.currentTime,1250,.9,'sine',.22,d,1180);tone(AU.c.currentTime+.25,1250,.6,'sine',.08,d,1180)}}}
  for(const k of ['radarT','arrowsT','pcd','padCd','air','stun'])if(U[k]>0)U[k]-=dt;U.shake*=Math.exp(-dt*9);
  // portals

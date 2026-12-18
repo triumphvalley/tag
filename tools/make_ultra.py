@@ -21,7 +21,7 @@ LOG=[('Banana peel','new goodie: drop it, and whoever steps on it slips and spin
  ('Neon graffiti','every tag leaves a glowing "TAG!" splat on the ground',''),
  ('Fireflies','glow in the parks, light up whoever walks through, and scatter when you come close',''),
  ('Portals','two linked pairs, step in and pop out on the other side',''),
- ('Sonar','every 15 s the tagger pings: you see where IT is, IT sees arrows to you',''),
+ ('Reverse sonar','every 15 s the runners see a red ping where IT is',''),
  ('Decoy','drops a fake player with a sweeping flashlight',''),
  ('Radar','arrows to every player for 4 s',''),
  ('Juice','screen shake, particles, speed zoom and CLOSE CALL! escapes','')]
